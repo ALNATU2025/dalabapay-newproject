@@ -436,14 +436,13 @@ class _LoginScreenState extends State<LoginScreen>
               const SizedBox(width: 8),
               // Flexible: large system text sizes must not push
               // "Forgot password?" off the screen.
-              Flexible(
+              Expanded(
                 child: GestureDetector(
                   onTap: () => setState(() => _rememberMe = !_rememberMe),
                   child: const Text('Remember me', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: _soft)),
                 ),
               ),
               const SizedBox(width: 8),
-              const Spacer(),
               DPTextLink(
                 label: 'Forgot password?',
                 fontSize: 13.5,
