@@ -107,8 +107,8 @@ class DPResponsiveFrame extends StatelessWidget {
       valueListenable: DPRouteWatcher.instance.current,
       builder: (context, route, _) {
         final admin = route != null && route.startsWith('/admin');
-        // The website's front page uses the whole window.
-        final full = route == '/landing';
+        // The website's front page and the login page use the whole window.
+        final full = route == '/landing' || route == '/login';
         final limit = full
             ? double.infinity
             : admin
