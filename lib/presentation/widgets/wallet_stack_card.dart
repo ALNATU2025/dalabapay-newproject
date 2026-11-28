@@ -368,8 +368,9 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
 
   Widget _pill(WalletPill p) {
     final dark = Color.lerp(p.color, Colors.black, 0.25)!;
+    final neon = widget.neon;
     return Material(
-      color: DP.surface,
+      color: neon ? Color.lerp(const Color(0xFF060A16), p.color, 0.08) : DP.surface,
       shape: StadiumBorder(side: BorderSide(color: p.color, width: 1.5)),
       elevation: 0,
       child: InkWell(
@@ -381,9 +382,9 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: p.color.withValues(alpha: 0.15), blurRadius: 16, offset: const Offset(0, 8))],
+            boxShadow: neon ? const [] : [BoxShadow(color: p.color.withValues(alpha: 0.15), blurRadius: 16, offset: const Offset(0, 8))],
           ),
-          child: Text(p.label, style: TextStyle(color: DP.isDark ? p.color : dark, fontSize: 14, fontWeight: FontWeight.w700)),
+          child: Text(p.label, style: TextStyle(color: neon || DP.isDark ? Color.lerp(p.color, Colors.white, 0.35) : dark, fontSize: 14, fontWeight: FontWeight.w700)),
         ),
       ),
     );
