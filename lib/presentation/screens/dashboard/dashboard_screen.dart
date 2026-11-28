@@ -11,6 +11,7 @@ import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/photo_banner.dart';
+import '../../widgets/wallet_stack_card.dart';
 import '../../widgets/transaction_widgets.dart';
 import '../bills/pay_bills_screen.dart';
 import '../sierra_leone/sl_welcome_popup.dart';
@@ -417,6 +418,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildBalanceCard() {
     final user = Session.instance.user;
+    // Sierra Leone: the new wallet card (Earnings card behind, actions
+    // hanging off the bottom). Nigeria keeps the current card for now.
+    if (_sl) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
+        child: WalletStackCard(
+          balance: user?.balance ?? 0,
+          earnings: user?.commissionBalance ?? 0,
+          visible: _isBalanceVisible,
+          onToggleVisible: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
+          onEarnings: () => _go('/commission'),
+          onHistory: () => _onNavTap(1),
+          pills: [
+            WalletPill('Add Money', const Color(0xFF10B981), () => _go('/wallet')),
+            WalletPill('Withdraw', const Color(0xFF3B82F6), () => _go('/sl/withdraw')),
+            WalletPill('Send', const Color(0xFF8B5CF6), () => _go('/send-money')),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
       child: DPBalanceCard(
@@ -823,6 +844,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildScaffold(BuildContext context) {
+    // Sierra Leone accounts get the new E1 look across the app first.
+    DPStyle.e1 = _sl;
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: DP.bg,

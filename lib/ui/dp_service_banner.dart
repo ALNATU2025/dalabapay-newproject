@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import 'dp_logo.dart';
 import 'dp_motion.dart';
+import 'dp_style.dart';
 import 'dp_tokens.dart';
 
 enum DPBannerStyle { navy, green, sunset, ocean }
@@ -68,7 +69,8 @@ class _DPServiceBannerState extends State<DPServiceBanner> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
-    final colors = DPServiceBanner._gradients[widget.style]!;
+    final e1 = DPStyle.e1;
+    final colors = e1 ? DPStyle.flow : DPServiceBanner._gradients[widget.style]!;
     final art = widget.image == null
         ? Icon(widget.icon, color: Colors.white, size: 44)
         : DPImage(widget.image!, width: 86, height: 86, fallback: Icon(widget.icon, color: Colors.white, size: 44));
@@ -83,7 +85,10 @@ class _DPServiceBannerState extends State<DPServiceBanner> with SingleTickerProv
             decoration: BoxDecoration(
               gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
               borderRadius: BorderRadius.circular(DP.rXl),
-              boxShadow: DP.glow(colors.first, strength: 0.7),
+              border: e1 ? Border.all(color: const Color(0x996EE7B7), width: 1.2) : null,
+              boxShadow: e1
+                  ? [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 12))]
+                  : DP.glow(colors.first, strength: 0.7),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(DP.rXl),
@@ -91,8 +96,29 @@ class _DPServiceBannerState extends State<DPServiceBanner> with SingleTickerProv
                 animation: _c,
                 builder: (context, child) {
                   final t = _c.value;
+                  final wave = math.sin(t * 2 * math.pi);
                   return Stack(
                     children: [
+                      // E1: the colours slowly flow across the banner.
+                      if (e1)
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment(-1.4 + wave * 0.5, -1),
+                                end: Alignment(1.4 + wave * 0.5, 1),
+                                colors: DPStyle.flow,
+                              ),
+                            ),
+                          ),
+                        ),
+                      // E1: the Dalabapay mark, faint, in the corner.
+                      if (e1)
+                        Positioned(
+                          left: -26,
+                          bottom: -30 + wave * 4,
+                          child: const Opacity(opacity: 0.08, child: DPLogoMark(size: 120)),
+                        ),
                       // Decorative rings
                       Positioned(
                         right: -40,

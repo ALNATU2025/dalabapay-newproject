@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'dp_logo.dart';
 import 'dp_lottie.dart';
 import 'dp_motion.dart';
+import 'dp_style.dart';
 import 'dp_tokens.dart';
 
 // ════════════════════════════════════════════════════════════
@@ -304,6 +305,7 @@ class DPButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
     final foreground = DP.resolve(this.foreground);
+    final e1 = DPStyle.e1 && identical(background, DP.green);
     return DPPressable(
       enabled: enabled,
       child: SizedBox(
@@ -313,14 +315,21 @@ class DPButton extends StatelessWidget {
         duration: DPMotion.fast,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(DP.rLg),
+          gradient: e1 ? DPStyle.button : null,
           boxShadow: enabled && DP.resolve(background).a > 0.9
-              ? DP.glow(DP.resolve(background), strength: 0.55)
+              ? DP.glow(e1 ? const Color(0xFF15368A) : DP.resolve(background), strength: 0.55)
               : const [],
         ),
+        foregroundDecoration: e1 && !enabled && !loading
+            ? BoxDecoration(color: Colors.white.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(DP.rLg))
+            : null,
         child: Material(
-        color: enabled
-            ? DP.resolve(background)
-            : DP.resolve(background).withValues(alpha: 0.45),
+        // E1 style: the primary green button becomes a green → blue gradient.
+        color: e1
+            ? Colors.transparent
+            : enabled
+                ? DP.resolve(background)
+                : DP.resolve(background).withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(DP.rLg),
         child: InkWell(
           borderRadius: BorderRadius.circular(DP.rLg),
