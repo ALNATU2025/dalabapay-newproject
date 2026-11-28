@@ -82,7 +82,7 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
         final v = still ? 0.0 : _t.value;
         final wave = math.sin(v * 2 * math.pi); // -1 … 1
         return Padding(
-          padding: const EdgeInsets.only(bottom: 22),
+          padding: EdgeInsets.zero,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -108,14 +108,14 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
               ),
               // The wallet card.
               Padding(
-                padding: const EdgeInsets.only(top: 30),
+                padding: const EdgeInsets.only(top: 30, bottom: 22),
                 child: _card(v, wave),
               ),
               // Actions hanging off the bottom edge.
               Positioned(
                 left: 14,
                 right: 14,
-                bottom: -22,
+                bottom: 0,
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
