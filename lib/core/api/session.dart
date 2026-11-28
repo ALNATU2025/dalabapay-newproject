@@ -1,6 +1,7 @@
 // lib/core/api/session.dart
 // The logged-in user. Screens listen to [Session.instance] so balances and
 // names update everywhere after a payment or profile change.
+import '../theme/theme_controller.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -174,5 +175,8 @@ class Session extends ValueNotifier<AppUser?> {
     value = null;
     unread.value = 0;
     welcomePending = true;
+    // Back to the light look for the sign-in screens (an account's dark
+    // default doesn't outlive the session).
+    ThemeController.instance.accountDefault(dark: false);
   }
 }

@@ -59,4 +59,50 @@ void main() {
     await tester.tap(find.byTooltip('Transaction history').evaluate().isEmpty ? find.byIcon(Icons.history_rounded) : find.byTooltip('Transaction history'));
     expect(tapped, 'history');
   });
+
+  testWidgets('E2 dark dashboard pieces', (tester) async {
+    DPStyle.e1 = true;
+    DP.isDark = true;
+    addTearDown(() => DP.isDark = false);
+    await snap(
+      tester,
+      'e2_dark',
+      () => Scaffold(
+        backgroundColor: const Color(0xFF03060F),
+        body: Stack(
+          children: [
+            const Positioned.fill(child: E2Backdrop()),
+            ListView(
+              padding: const EdgeInsets.fromLTRB(18, 40, 18, 18),
+              children: [
+                WalletStackCard(
+                  neon: true,
+                  balance: 1250.50,
+                  earnings: 12.40,
+                  visible: true,
+                  onToggleVisible: () {},
+                  onEarnings: () {},
+                  onHistory: () {},
+                  pills: [
+                    WalletPill('Add Money', const Color(0xFF10B981), () {}),
+                    WalletPill('Withdraw', const Color(0xFF3B82F6), () {}),
+                    WalletPill('Send', const Color(0xFF8B5CF6), () {}),
+                  ],
+                ),
+                const SizedBox(height: 30),
+                const DPServiceBanner(
+                  title: 'Pay, renew or activate in seconds.',
+                  subtitle: 'DStv, GOtv and StarTimes, paid in Leones.',
+                  icon: DPIcons.tv,
+                  tag: 'Cable TV',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      size: const Size(390, 844),
+    );
+    expect(find.textContaining('Earnings'), findsOneWidget);
+  });
 }

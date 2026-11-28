@@ -14,7 +14,21 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   /// Whether the app is showing dark colours right now.
   bool get isDark => DP.isDark;
 
+  /// True once the person picked a theme in Settings; an account default
+  /// (dark for Sierra Leone) never overrides their choice.
+  bool userChose = false;
+
   void setMode(ThemeMode mode) {
+    userChose = true;
+    value = mode;
+    apply();
+  }
+
+  /// The account's default look, unless the person chose one themselves.
+  void accountDefault({required bool dark}) {
+    if (userChose) return;
+    final mode = dark ? ThemeMode.dark : ThemeMode.light;
+    if (value == mode) return;
     value = mode;
     apply();
   }

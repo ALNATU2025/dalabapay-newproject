@@ -28,8 +28,13 @@ class WalletStackCard extends StatefulWidget {
   final VoidCallback onHistory;
   final List<WalletPill> pills;
 
+  /// E2: a dark card with a neon edge and a scanning light; Earnings shows
+  /// inside the card instead of on a card behind it.
+  final bool neon;
+
   const WalletStackCard({
     super.key,
+    this.neon = false,
     required this.balance,
     required this.earnings,
     required this.visible,
@@ -87,7 +92,7 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
             clipBehavior: Clip.none,
             children: [
               // The Earnings cards behind (they float a little).
-              Positioned(
+              if (!widget.neon) Positioned(
                 left: 28,
                 right: 28,
                 top: 0 + wave * 2,
@@ -99,7 +104,7 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
                   ),
                 ),
               ),
-              Positioned(
+              if (!widget.neon) Positioned(
                 left: 13,
                 right: 13,
                 top: 9 - wave * 2,
@@ -108,7 +113,7 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
               ),
               // The wallet card.
               Padding(
-                padding: const EdgeInsets.only(top: 30, bottom: 22),
+                padding: EdgeInsets.only(top: widget.neon ? 0 : 30, bottom: 22),
                 child: _card(v, wave),
               ),
               // Actions hanging off the bottom edge.
@@ -187,14 +192,35 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
         borderRadius: BorderRadius.circular(22),
         child: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-1.4 + shift, -1),
-              end: Alignment(1.4 + shift, 1),
-              colors: _flow,
-            ),
+            gradient: widget.neon
+                ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF141826), Color(0xFF0B1020)])
+                : LinearGradient(
+                    begin: Alignment(-1.4 + shift, -1),
+                    end: Alignment(1.4 + shift, 1),
+                    colors: _flow,
+                  ),
           ),
           child: Stack(
             children: [
+              // E2: a soft light scanning down the card.
+              if (widget.neon)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: -30 + ((v * 3) % 1) * 200,
+                  height: 30,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [_mint.withValues(alpha: 0), _mint.withValues(alpha: 0.09), _mint.withValues(alpha: 0)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               // Faint logo mark, floating.
               Positioned(
                 right: -22,
@@ -304,6 +330,32 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
                         ),
                       ],
                     ),
+                    if (widget.neon) ...[
+                      const SizedBox(height: 6),
+                      Semantics(
+                        button: true,
+                        label: 'Earnings ${DP.naira(widget.earnings)}',
+                        child: GestureDetector(
+                          onTap: widget.onEarnings,
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+                            decoration: BoxDecoration(color: _green.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                            child: ExcludeSemantics(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Earnings ${widget.visible ? DP.naira(widget.earnings) : '• • • •'}',
+                                    style: const TextStyle(color: _mint, fontSize: 12, fontWeight: FontWeight.w700),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded, size: 16, color: _mint),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -333,6 +385,62 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
           ),
           child: Text(p.label, style: TextStyle(color: DP.isDark ? p.color : dark, fontSize: 14, fontWeight: FontWeight.w700)),
         ),
+      ),
+    );
+  }
+}
+
+/// E2 background for the dark dashboard: green, blue and purple light that
+/// slowly shifts, with a giant Dalabapay mark floating faintly on the right.
+class E2Backdrop extends StatefulWidget {
+  const E2Backdrop({super.key});
+
+  @override
+  State<E2Backdrop> createState() => _E2BackdropState();
+}
+
+class _E2BackdropState extends State<E2Backdrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+
+  @override
+  void initState() {
+    super.initState();
+    if (kLoopAnimations) _t.repeat();
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = DPMotion.reduced(context);
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _t,
+        builder: (context, _) {
+          final w = still ? 0.0 : math.sin(_t.value * 2 * math.pi);
+          Widget glow(Color c, double a) => DecoratedBox(
+                decoration: BoxDecoration(gradient: RadialGradient(colors: [c.withValues(alpha: a), c.withValues(alpha: 0)])),
+              );
+          return Stack(
+            children: [
+              Positioned(left: -160 + w * 30, top: -140, width: 480, height: 480, child: glow(const Color(0xFF10B981), 0.38)),
+              Positioned(right: -180 - w * 30, top: 220, width: 500, height: 500, child: glow(Color.lerp(const Color(0xFF2563EB), const Color(0xFF0EA5E9), (w + 1) / 2)!, 0.36)),
+              Positioned(left: -60, bottom: -220 + w * 20, width: 460, height: 460, child: glow(const Color(0xFF7C3AED), 0.28)),
+              Positioned(
+                right: -110,
+                top: 90 + w * 14,
+                child: Transform.rotate(
+                  angle: -0.14 + w * 0.06,
+                  child: const Opacity(opacity: 0.08, child: DPLogoMark(size: 340)),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

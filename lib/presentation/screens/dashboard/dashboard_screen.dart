@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../core/api/api.dart';
 import '../../../core/api/session.dart';
 import '../../../core/format.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/photo_banner.dart';
 import '../../widgets/wallet_stack_card.dart';
@@ -36,6 +37,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _load();
+    // Sierra Leone accounts open in the dark "E2" look (unless the person
+    // picked a theme in Settings); Nigeria stays light.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ThemeController.instance.accountDefault(dark: _sl);
+    });
     // Sierra Leone: the "Kushe!" welcome pop-up, once after logging in.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !_sl || !Session.instance.welcomePending) return;
@@ -424,6 +430,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
         child: WalletStackCard(
+          neon: DP.isDark,
           balance: user?.balance ?? 0,
           earnings: user?.commissionBalance ?? 0,
           visible: _isBalanceVisible,
@@ -848,9 +855,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     DPStyle.e1 = _sl;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: DP.bg,
+      backgroundColor: _sl && DP.isDark ? const Color(0xFF03060F) : DP.bg,
       drawer: _buildDrawer(),
-      body: SafeArea(
+      body: Stack(
+        children: [
+          // E2: shifting colour and a giant floating logo behind everything.
+          if (_sl && DP.isDark) const Positioned.fill(child: E2Backdrop()),
+          SafeArea(
         bottom: false,
         child: PopScope(
           canPop: _selectedIndex != 2,
@@ -921,6 +932,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
           ),
         ),
+      ),
+        ],
       ),
       bottomNavigationBar: DPBottomNav(
         index: _selectedIndex,
