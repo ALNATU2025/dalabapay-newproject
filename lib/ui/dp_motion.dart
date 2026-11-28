@@ -41,21 +41,31 @@ class DPMotion {
   );
 }
 
-/// New screens rise in and fade up; the screen underneath eases back slightly.
+/// New screens swipe in from the right with a soft bounce, fading in and
+/// settling to full size; the screen underneath drifts left and dims a little.
+/// Used for every screen change (login, sign-up, forgot password, dashboard…).
 class DPPageTransitionsBuilder extends PageTransitionsBuilder {
   const DPPageTransitionsBuilder();
 
-  static final Animatable<Offset> _rise = Tween<Offset>(
-    begin: const Offset(0, 0.035),
+  static final Animatable<Offset> _swipeIn = Tween<Offset>(
+    begin: const Offset(0.16, 0),
     end: Offset.zero,
-  ).chain(CurveTween(curve: Curves.easeOutCubic));
+  ).chain(CurveTween(curve: Curves.easeOutBack));
+  static final Animatable<double> _grow = Tween<double>(
+    begin: 0.94,
+    end: 1,
+  ).chain(CurveTween(curve: Curves.easeOutBack));
   static final Animatable<double> _fade = CurveTween(
-    curve: const Interval(0, 0.7, curve: Curves.easeOut),
+    curve: const Interval(0, 0.6, curve: Curves.easeOut),
   );
-  static final Animatable<double> _behindScale = Tween<double>(
-    begin: 1,
-    end: 0.97,
+  static final Animatable<Offset> _driftOut = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(-0.08, 0),
   ).chain(CurveTween(curve: Curves.easeOutCubic));
+  static final Animatable<double> _dim = Tween<double>(
+    begin: 1,
+    end: 0.6,
+  ).chain(CurveTween(curve: Curves.easeOut));
 
   @override
   Widget buildTransitions<T>(
@@ -66,11 +76,17 @@ class DPPageTransitionsBuilder extends PageTransitionsBuilder {
     Widget child,
   ) {
     if (DPMotion.reduced(context)) return child;
-    return ScaleTransition(
-      scale: secondaryAnimation.drive(_behindScale),
-      child: SlideTransition(
-        position: animation.drive(_rise),
-        child: FadeTransition(opacity: animation.drive(_fade), child: child),
+    return SlideTransition(
+      position: secondaryAnimation.drive(_driftOut),
+      child: FadeTransition(
+        opacity: secondaryAnimation.drive(_dim),
+        child: SlideTransition(
+          position: animation.drive(_swipeIn),
+          child: ScaleTransition(
+            scale: animation.drive(_grow),
+            child: FadeTransition(opacity: animation.drive(_fade), child: child),
+          ),
+        ),
       ),
     );
   }

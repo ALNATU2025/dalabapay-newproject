@@ -2,6 +2,7 @@
 // Two steps: details (POST /api/auth/register emails a code) → code
 // (POST /api/auth/register/verify creates the account and logs in).
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -636,213 +637,601 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_showVerifyStep,
+      canPop: !_showVerifyStep && _step == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _showVerifyStep) _backToDetails();
+        if (didPop) return;
+        if (_showVerifyStep) {
+          _backToDetails();
+        } else if (_step > 0) {
+          _goTo(_step - 1);
+        }
       },
       child: Scaffold(
-        backgroundColor: DP.surface,
-        body: DPWaveBackground(child: SafeArea(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: _showVerifyStep
-                ? KeyedSubtree(
-                    key: const ValueKey('verify'),
+        backgroundColor: _showVerifyStep ? DP.surface : _navy,
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: _showVerifyStep
+              ? DPWaveBackground(
+                  key: const ValueKey('verify'),
+                  child: SafeArea(
                     child: _choose
                         ? _buildChooseBlock()
                         : _emailLink
                             ? _buildEmailLinkBlock()
                             : _buildEmailVerificationBlock(),
-                  )
-                : KeyedSubtree(
-                    key: const ValueKey('details'),
-                    child: _buildDetails(),
                   ),
-          ),
-        )),
+                )
+              : KeyedSubtree(key: const ValueKey('details'), child: _buildDetails()),
+        ),
       ),
     );
   }
 
-  /// Step 1 — account details.
+  // ── Sign-up in three steps (country → details → password) ──────────
+
+  /// 0 = country, 1 = name/email/phone, 2 = password/referral/terms.
+  int _step = 0;
+  bool _forward = true;
+
+  static const _photo = 'assets/images/banner_call.jpg';
+  static const _navy = Color(0xFF0E2766);
+  static const _blue = Color(0xFF2563EB);
+  static const _mint = Color(0xFF6EE7B7);
+
+  bool get _step1Valid =>
+      _fullNameController.text.trim().length >= 2 &&
+      _emailController.text.contains('@') &&
+      _phoneController.text.trim().isNotEmpty;
+
+  void _goTo(int step) {
+    if (step == _step || step < 0 || step > 2) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _forward = step > _step;
+      _step = step;
+      _error = null;
+    });
+  }
+
+  void _next() {
+    if (_step == 0 && _country == null) {
+      dpSnack(context, 'Choose your country', error: true);
+      return;
+    }
+    if (_step == 1 && !_step1Valid) {
+      dpSnack(context, 'Enter your full name, email and phone number', error: true);
+      return;
+    }
+    if (_step == 2) {
+      if (_detailsValid && !_isLoading) _continueToVerification();
+      return;
+    }
+    _goTo(_step + 1);
+  }
+
+  void _back() {
+    if (_step > 0) {
+      _goTo(_step - 1);
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.pushReplacementNamed(context, '/login');
+    }
+  }
+
   Widget _buildDetails() {
-    return Column(
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        DPTopBar(
-          title: 'Create your account',
-          onBack: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              Navigator.pushReplacementNamed(context, '/login');
-            }
-          },
+        Image.asset(
+          _photo,
+          fit: BoxFit.cover,
+          alignment: wide ? const Alignment(-0.3, -0.35) : const Alignment(0, -0.85),
+          errorBuilder: (_, __, ___) => const SizedBox(),
         ),
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const DPHeadline(
-                  'Make room for simpler.',
-                  subtitle: 'Your bills, wallet and rewards. Together.',
-                ),
-                const DPLabel('Select country'),
-                DPSelectField(
-                  value: _country == null
-                      ? null
-                      : '${_countryInfo.name} · ${_countryInfo.currencyName}',
-                  hint: 'Select country',
-                  leading: _country == null
-                      ? const Icon(DPIcons.globe, size: 21)
-                      : DPFlag(_country!, width: 24),
-                  onTap: () async {
-                    final picked = await dpPickFromList<DPCountry>(
-                      context,
-                      title: 'Select country',
-                      items: DPCountry.all,
-                      selected: _country == null ? null : _countryInfo,
-                      labelOf: (c) => c.name,
-                      subtitleOf: (c) => c.currencyName,
-                      leadingOf: (c) => DPFlag(c.code, width: 28),
-                    );
-                    if (picked == null || !mounted) return;
-                    setState(() {
-                      if (picked.code != _country) _phoneController.clear();
-                      _country = picked.code;
-                    });
-                  },
-                ),
-                if (_country != null) ...[
-                  const SizedBox(height: 6),
-                  DPHelper(
-                    'You\'ll see ${_countryInfo.name} services and pay in ${_countryInfo.currencyName}. This can\'t be changed later.',
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: wide
+                ? const LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: [0.0, 0.45, 0.7, 1.0],
+                    colors: [Color(0x590E2766), Color(0x660E2766), Color(0xE60A1C50), Color(0xF7081440)],
+                  )
+                : const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.22, 0.5, 1.0],
+                    colors: [Color(0x8C0E2766), Color(0x1A0E2766), Color(0xD10A1C50), Color(0xF7081440)],
                   ),
-                ],
-                const SizedBox(height: 16),
-                const DPLabel('Full name'),
-                DPField(
-                  controller: _fullNameController,
-                  hint: _sl ? 'Fatmata Kamara' : 'Adaeze Okafor',
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  suffix: const Icon(DPIcons.user, size: 21),
-                ),
-                const SizedBox(height: 16),
-                const DPLabel('Email address'),
-                DPField(
-                  controller: _emailController,
-                  hint: 'you@example.com',
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  suffix: const Icon(DPIcons.mail, size: 21),
-                ),
-                const SizedBox(height: 16),
-                const DPLabel('Phone number'),
-                DPField(
-                  key: ValueKey('phone_$_country'),
-                  controller: _phoneController,
-                  hint: _countryInfo.phoneHint,
-                  keyboardType: TextInputType.phone,
-                  maxLength: _countryInfo.phoneLength,
-                  textInputAction: TextInputAction.next,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  prefix: _country == null
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.only(left: 14, right: 6),
-                          child: DPFlag(_country!, width: 24),
-                        ),
-                  suffix: const Icon(DPIcons.phone, size: 21),
-                ),
-                const SizedBox(height: 16),
-                const DPLabel('Create password'),
-                DPField(
-                  controller: _passwordController,
-                  hint: '••••••••••',
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.next,
-                  suffix: IconButton(
-                    tooltip:
-                        _obscurePassword ? 'Show password' : 'Hide password',
-                    icon: Icon(
-                      _obscurePassword ? DPIcons.eyeOff : DPIcons.eye,
-                      size: 21,
-                    ),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                ),
-                _buildPasswordRequirements(),
-                const SizedBox(height: 16),
-                const DPLabel('Confirm password'),
-                DPField(
-                  controller: _confirmPasswordController,
-                  hint: '••••••••••',
-                  obscureText: _obscureConfirmPassword,
-                  textInputAction: TextInputAction.next,
-                  suffix: IconButton(
-                    tooltip: _obscureConfirmPassword
-                        ? 'Show password'
-                        : 'Hide password',
-                    icon: Icon(
-                      _obscureConfirmPassword ? DPIcons.eyeOff : DPIcons.eye,
-                      size: 21,
-                    ),
-                    onPressed: () => setState(
-                      () => _obscureConfirmPassword = !_obscureConfirmPassword,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const DPLabel('Referral code (optional)'),
-                DPField(
-                  controller: _referralCodeController,
-                  hint: 'Enter a referral code',
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.done,
-                ),
-                const SizedBox(height: 18),
-                _buildTermsCheckbox(),
-                if (_error != null)
-                  DPHelper(_error!, color: DP.red, icon: DPIcons.alert),
-                const SizedBox(height: 22),
-                DPButton(
-                  label: 'Create account',
-                  icon: DPIcons.forward,
-                  loading: _isLoading,
-                  onPressed: _detailsValid && !_isLoading
-                      ? _continueToVerification
-                      : null,
-                ),
-                const SizedBox(height: 18),
-                Center(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
+          ),
+        ),
+        SafeArea(
+          child: wide
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(48, 28, 48, 28),
+                  child: Row(
                     children: [
-                      Text(
-                        'Already have an account? ',
-                        style: DP.caption,
-                      ),
-                      GestureDetector(
-                        onTap: () =>
-                            Navigator.pushReplacementNamed(context, '/login'),
-                        child: Text(
-                          'Log in',
-                          style: DP.caption.copyWith(
-                            color: DP.green,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _logoPill(),
+                            const Spacer(),
+                            const Text(
+                              'Join Dalabapay',
+                              style: TextStyle(color: Colors.white, fontSize: 46, fontWeight: FontWeight.w900, letterSpacing: -1.2, height: 1.05),
+                            ),
+                            const SizedBox(height: 10),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 480),
+                              child: Text(
+                                'Airtime, data, electricity, TV and money transfers in Nigeria and Sierra Leone. Set up in under a minute.',
+                                style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 16, height: 1.5),
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      const SizedBox(width: 48),
+                      SizedBox(
+                        width: 460,
+                        child: Center(child: SingleChildScrollView(child: _wizardPanel())),
                       ),
                     ],
                   ),
+                )
+              : CustomScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+                      sliver: SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Align(alignment: Alignment.centerLeft, child: _logoPill()),
+                            const Spacer(),
+                            const SizedBox(height: 90),
+                            _wizardPanel(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+        ),
+      ],
+    );
+  }
+
+  Widget _logoPill() => Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DPLogoMark(size: 26),
+            const SizedBox(width: 8),
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'Dalaba', style: TextStyle(color: DP.navyInk)),
+                TextSpan(text: 'pay', style: TextStyle(color: DP.green)),
+              ]),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4),
+            ),
+          ],
+        ),
+      );
+
+  static const _titles = [
+    ('Where do you live?', 'Pick your country. You\'ll pay in its currency.'),
+    ('Tell us about you', 'Your name, email and phone number.'),
+    ('Secure your account', 'Create a password. Add a referral code if you have one.'),
+  ];
+
+  /// Moves a step in from the side it's coming from, with a little bounce.
+  Widget _slide(Widget child, Animation<double> anim, ValueKey<int> current) {
+    final incoming = child.key == current;
+    final dir = (_forward ? 1.0 : -1.0) * (incoming ? 1.0 : -1.0);
+    final move = anim.drive(CurveTween(curve: incoming ? Curves.easeOutBack : Curves.easeInCubic));
+    return FadeTransition(
+      opacity: anim.drive(CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeOut))),
+      child: SlideTransition(
+        position: move.drive(Tween(begin: Offset(0.32 * dir, 0), end: Offset.zero)),
+        child: child,
+      ),
+    );
+  }
+
+  Widget _wizardPanel() {
+    final key = ValueKey(_step);
+    final title = _titles[_step];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Back · Step n of 3 · progress
+        Row(
+          children: [
+            Material(
+              color: Colors.white.withValues(alpha: 0.14),
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: _step > 0 ? 'Previous step' : 'Back',
+                icon: const Icon(DPIcons.back, color: Colors.white, size: 20),
+                onPressed: _back,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text('Step ${_step + 1} of 3', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Row(
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutBack,
+                        height: i == _step ? 6 : 4,
+                        decoration: BoxDecoration(
+                          color: i <= _step ? _mint : Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 460),
+          transitionBuilder: (c, a) => _slide(c, a, key),
+          layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topLeft, children: [...prev, if (cur != null) cur]),
+          child: Column(
+            key: key,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title.$1, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.1)),
+              const SizedBox(height: 5),
+              Text(title.$2, style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 14)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Swipe left for next, right for back.
+        GestureDetector(
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -300) {
+              _next();
+            } else if (v > 300 && _step > 0) {
+              _goTo(_step - 1);
+            }
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.26)),
+                ),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 520),
+                    transitionBuilder: (c, a) => _slide(c, a, key),
+                    layoutBuilder: (cur, prev) => Stack(alignment: Alignment.topCenter, children: [...prev, if (cur != null) cur]),
+                    child: KeyedSubtree(
+                      key: key,
+                      child: [_stepCountry, _stepDetails, _stepPassword][_step](),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        Center(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Already have an account? ', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14)),
+              GestureDetector(
+                onTap: () => Navigator.pushReplacementNamed(context, '/login'),
+                child: const Text('Log in', style: TextStyle(color: _mint, fontSize: 14, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6, left: 2),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+      );
+
+  Widget _primary(String label, {bool enabled = true, bool loading = false, IconData icon = DPIcons.forward}) {
+    return Opacity(
+      opacity: enabled || loading ? 1 : 0.55,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [_blue, Color(0xFF1D4ED8)]),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: enabled ? [BoxShadow(color: _blue.withValues(alpha: 0.45), blurRadius: 26, offset: const Offset(0, 12))] : const [],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            key: ValueKey('signup-next-$_step'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: loading ? null : _next,
+            child: SizedBox(
+              height: 54,
+              child: Center(
+                child: loading
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                          const SizedBox(width: 8),
+                          Icon(icon, color: Colors.white, size: 18),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Step 1: the country, as two big cards. Picking one moves on.
+  Widget _stepCountry() {
+    Widget tile(DPCountry c) {
+      final on = _country == c.code;
+      return AnimatedScale(
+        scale: on ? 1.0 : 0.97,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutBack,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('signup-country-${c.code}'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () {
+              setState(() {
+                if (c.code != _country) _phoneController.clear();
+                _country = c.code;
+              });
+              Future.delayed(const Duration(milliseconds: 420), () {
+                if (mounted && _step == 0) _goTo(1);
+              });
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: on ? 0.22 : 0.08),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: on ? Colors.white : Colors.white.withValues(alpha: 0.24), width: on ? 2 : 1),
+              ),
+              child: Row(
+                children: [
+                  DPFlag(c.code, width: 38),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(c.name, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(c.currencyName, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 260),
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: on ? _mint : Colors.transparent,
+                      border: Border.all(color: on ? _mint : Colors.white.withValues(alpha: 0.4), width: 2),
+                    ),
+                    child: on ? const Icon(Icons.check_rounded, size: 16, color: _navy) : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final c in DPCountry.all) Padding(padding: const EdgeInsets.only(bottom: 10), child: tile(c)),
+        Text(
+          _country == null
+              ? 'This decides your services and currency. It can\'t be changed later.'
+              : 'You\'ll see ${_countryInfo.name} services and pay in ${_countryInfo.currencyName}. This can\'t be changed later.',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5, height: 1.4),
+        ),
+        const SizedBox(height: 14),
+        _primary('Continue', enabled: _country != null),
+      ],
+    );
+  }
+
+  /// Step 2: full name, email, phone.
+  Widget _stepDetails() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label('Full name'),
+        DPField(
+          controller: _fullNameController,
+          hint: _sl ? 'Fatmata Kamara' : 'Adaeze Okafor',
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.next,
+          suffix: const Icon(DPIcons.user, size: 21),
+        ),
+        const SizedBox(height: 12),
+        _label('Email address'),
+        DPField(
+          controller: _emailController,
+          hint: 'you@example.com',
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          suffix: const Icon(DPIcons.mail, size: 21),
+        ),
+        const SizedBox(height: 12),
+        _label('Phone number'),
+        DPField(
+          key: ValueKey('phone_$_country'),
+          controller: _phoneController,
+          hint: _countryInfo.phoneHint,
+          keyboardType: TextInputType.phone,
+          maxLength: _countryInfo.phoneLength,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _next(),
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          prefix: _country == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(left: 14, right: 6),
+                  child: DPFlag(_country!, width: 24),
+                ),
+          suffix: const Icon(DPIcons.phone, size: 21),
+        ),
+        const SizedBox(height: 10),
+        _primary('Next', enabled: _step1Valid),
+      ],
+    );
+  }
+
+  /// Step 3: password, referral code, terms.
+  Widget _stepPassword() {
+    Widget req(String text, bool ok) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(ok ? DPIcons.checkCircle : Icons.radio_button_unchecked_rounded, size: 15, color: ok ? _mint : Colors.white54),
+            const SizedBox(width: 5),
+            Text(text, style: TextStyle(fontSize: 12.5, color: ok ? _mint : Colors.white70)),
+          ],
+        );
+    final mismatch = _confirmPasswordController.text.isNotEmpty && _confirmPasswordController.text != _passwordController.text;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label('Create password'),
+        DPField(
+          controller: _passwordController,
+          hint: '••••••••••',
+          obscureText: _obscurePassword,
+          textInputAction: TextInputAction.next,
+          suffix: IconButton(
+            tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+            icon: Icon(_obscurePassword ? DPIcons.eyeOff : DPIcons.eye, size: 21),
+            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [
+            req('8+ characters', _hasMinLength),
+            req('Upper & lower case', _hasUppercase && _hasLowercase),
+            req('A number', _hasNumber),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _label('Confirm password'),
+        DPField(
+          controller: _confirmPasswordController,
+          hint: '••••••••••',
+          obscureText: _obscureConfirmPassword,
+          textInputAction: TextInputAction.next,
+          suffix: IconButton(
+            tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
+            icon: Icon(_obscureConfirmPassword ? DPIcons.eyeOff : DPIcons.eye, size: 21),
+            onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+          ),
+        ),
+        if (mismatch)
+          const Padding(
+            padding: EdgeInsets.only(top: 6, left: 2),
+            child: Text('Passwords don\'t match', style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 12.5)),
+          ),
+        const SizedBox(height: 12),
+        _label('Referral code (optional)'),
+        DPField(
+          controller: _referralCodeController,
+          hint: 'Enter a referral code',
+          textCapitalization: TextCapitalization.characters,
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: 12),
+        InkWell(
+          onTap: () => setState(() => _agreedToTerms = !_agreedToTerms),
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: Checkbox(
+                  value: _agreedToTerms,
+                  activeColor: _mint,
+                  checkColor: _navy,
+                  side: const BorderSide(color: Colors.white70, width: 1.5),
+                  onChanged: (v) => setState(() => _agreedToTerms = v ?? false),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'I agree to Dalabapay\'s Terms of use and Privacy policy.',
+                  style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_error!, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+        const SizedBox(height: 14),
+        _primary('Create account', enabled: _detailsValid, loading: _isLoading, icon: Icons.check_rounded),
       ],
     );
   }
@@ -956,84 +1345,6 @@ class _RegisterScreenState extends State<RegisterScreen>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildPasswordRequirements() {
-    final ok = _hasMinLength && _hasUppercase && _hasLowercase && _hasNumber;
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Wrap(
-        spacing: 14,
-        runSpacing: 6,
-        children: [
-          _buildRequirementItem('8+ characters', _hasMinLength),
-          _buildRequirementItem(
-            'Upper & lower case',
-            _hasUppercase && _hasLowercase,
-          ),
-          _buildRequirementItem('A number', _hasNumber),
-          if (ok)
-            const Text(
-              'Strong password',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: DP.green,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRequirementItem(String text, bool isValid) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isValid ? DPIcons.checkCircle : Icons.radio_button_unchecked_rounded,
-          size: 15,
-          color: isValid ? DP.green : DP.faint,
-        ),
-        const SizedBox(width: 5),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: isValid ? DP.green : DP.muted,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTermsCheckbox() {
-    return InkWell(
-      onTap: () => setState(() => _agreedToTerms = !_agreedToTerms),
-      borderRadius: BorderRadius.circular(8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 24,
-            height: 24,
-            child: Checkbox(
-              value: _agreedToTerms,
-              onChanged: (v) => setState(() => _agreedToTerms = v ?? false),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'By creating an account, you agree to our Terms of use and Privacy policy.',
-              style: DP.caption,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
