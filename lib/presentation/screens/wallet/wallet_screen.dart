@@ -345,12 +345,12 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
             Text(
               _wallet.isEmpty
                   ? 'Loading…'
-                  : 'Verify your identity (BVN or NIN) and we\'ll give you a bank account number. Money you send to it lands in your wallet automatically.',
+                  : 'Confirm your BVN or NIN and we\'ll give you a bank account number. Money you send to it lands in your wallet automatically.',
               style: DP.caption,
             ),
             const SizedBox(height: 14),
             DPButton(
-              label: 'Verify identity',
+              label: 'Get my account number',
               icon: DPIcons.forward,
               onPressed: () async {
                 await Navigator.pushNamed(context, '/kyc');

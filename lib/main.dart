@@ -32,6 +32,9 @@ import 'presentation/screens/admin/admin_self_fund_page.dart';
 import 'presentation/screens/admin/admin_send_notification_page.dart';
 import 'presentation/screens/admin/admin_sl_funding_page.dart';
 import 'presentation/screens/admin/admin_ng_tiers_page.dart';
+import 'presentation/screens/admin/admin_agents_page.dart';
+import 'presentation/screens/agent/agent_screen.dart';
+import 'presentation/screens/legal/legal_screen.dart';
 import 'presentation/screens/admin/admin_service_commission_page.dart';
 import 'presentation/screens/admin/admin_transaction_limits_page.dart';
 import 'presentation/screens/admin/admin_transaction_status_page.dart';
@@ -189,6 +192,10 @@ class DalabapayApp extends StatelessWidget {
     '/dashboard': (_) => const DashboardScreen(),
     '/settings': (_) => const SettingsScreen(),
     '/kyc': (_) => const KYCScreen(),
+    '/privacy': (_) => const LegalScreen.privacy(),
+    '/terms': (_) => const LegalScreen.terms(),
+    '/agent': (_) => const AgentScreen(),
+    '/admin/agents': (_) => const AdminAgentsPage(),
     '/notifications': (_) => const NotificationsScreen(),
     '/transactions': (_) => const TransactionsScreen(),
     '/user-disputes': (_) => const UserDisputesPage(),
@@ -288,6 +295,13 @@ class DalabapayApp extends StatelessWidget {
         ),
       ),
       initialRoute: '/',
+      // Website links straight to the Privacy Policy or Terms open them over
+      // the front page; anything else starts normally.
+      onGenerateInitialRoutes: (name) {
+        MaterialPageRoute<void> page(String n) => MaterialPageRoute(settings: RouteSettings(name: n), builder: routes[n]!);
+        if (kIsWeb && (name == '/privacy' || name == '/terms')) return [page('/landing'), page(name)];
+        return [page('/')];
+      },
       onGenerateRoute: (settings) {
         if (settings.name == '/otp-verification') {
           final email = settings.arguments is String

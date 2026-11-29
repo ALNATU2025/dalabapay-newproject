@@ -291,7 +291,37 @@ class _Hero extends StatelessWidget {
 
     return Stack(
       children: [
-        // Soft moving colour blobs behind everything.
+        // Header photo, washed with white so the headline stays readable.
+        Positioned.fill(
+          child: ExcludeSemantics(
+            child: Image.asset(
+              'assets/images/sl_welcome.jpg',
+              fit: BoxFit.cover,
+              alignment: wide ? const Alignment(0.8, -0.2) : const Alignment(0.2, -0.6),
+              errorBuilder: (_, __, ___) => const SizedBox(),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: wide
+                  ? const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: [0, 0.45, 1],
+                      colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF), Color(0x99FFFFFF)],
+                    )
+                  : const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, 0.35, 1],
+                      colors: [Color(0xB3FFFFFF), Color(0xEBFFFFFF), Color(0xFAFFFFFF)],
+                    ),
+            ),
+          ),
+        ),
+        // Soft moving colour blobs on top of the photo.
         const Positioned.fill(child: _Aurora()),
         SafeArea(
           bottom: false,
@@ -1309,6 +1339,16 @@ class _Footer extends StatelessWidget {
                     style: TextButton.styleFrom(foregroundColor: _blue),
                     onPressed: () => Navigator.pushNamed(context, '/help'),
                     child: const Text('Help & support'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: _blue),
+                    onPressed: () => Navigator.pushNamed(context, '/privacy'),
+                    child: const Text('Privacy Policy'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: _blue),
+                    onPressed: () => Navigator.pushNamed(context, '/terms'),
+                    child: const Text('Terms & Conditions'),
                   ),
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: _green),

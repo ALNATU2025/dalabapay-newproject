@@ -29,7 +29,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _savingPush = false;
 
   AppUser? get _user => Session.instance.user;
-  bool get _kycVerified => _user?.kycStatus == 'verified';
 
   @override
   void initState() {
@@ -48,19 +47,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _onSession() {
     if (mounted) setState(() {});
   }
-
-  String get _kycLabel => switch (_user?.kycStatus) {
-        'verified' => 'Verified',
-        'pending' => 'Pending',
-        'rejected' => 'Rejected',
-        _ => 'Not started',
-      };
-
-  Color get _kycColor => switch (_user?.kycStatus) {
-        'verified' => DP.green,
-        'rejected' => DP.red,
-        _ => DP.amber,
-      };
 
   Future<void> _setPush(bool v) async {
     setState(() => _savingPush = true);
@@ -117,37 +103,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showDoc(String title) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: DP.bg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(DP.rXl)),
-      ),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        builder: (ctx, scroll) => ListView(
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          children: [
-            const DPSheetHandle(),
-            const SizedBox(height: 8),
-            Text(title, style: DP.title),
-            const SizedBox(height: 12),
-            Text(
-              'Placeholder text. Add your real $title here.\n\n'
-              '1. Introduction\nDalabapay ("we", "us") provides wallet and bill payment services.\n\n'
-              '2. Your information\nWe collect the details you give us to run your account.\n\n'
-              '3. Contact\nReach us from Help & Support in the app.',
-              style: DP.body.copyWith(color: DP.inkSoft, height: 1.6),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   void _showAbout() {
     showModalBottomSheet(
@@ -175,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Privacy Policy',
                 onTap: () {
                   Navigator.pop(ctx);
-                  _showDoc('Privacy Policy');
+                  Navigator.pushNamed(context, '/privacy');
                 },
               ),
               DPMenuRow(
@@ -183,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Terms & Conditions',
                 onTap: () {
                   Navigator.pop(ctx);
-                  _showDoc('Terms & Conditions');
+                  Navigator.pushNamed(context, '/terms');
                 },
               ),
               const SizedBox(height: 8),
@@ -468,13 +423,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _tile(
                 icon: Icons.privacy_tip_outlined,
                 title: 'Privacy Policy',
-                onTap: () => _showDoc('Privacy Policy'),
+                onTap: () => Navigator.pushNamed(context, '/privacy'),
               ),
               _divider(),
               _tile(
                 icon: Icons.description_outlined,
                 title: 'Terms & Conditions',
-                onTap: () => _showDoc('Terms & Conditions'),
+                onTap: () => Navigator.pushNamed(context, '/terms'),
               ),
             ],
           ),
@@ -506,12 +461,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             uploading: _uploadingPhoto,
             onPhoto: _changePhoto,
             chips: [
-              _HeroChip(
-                icon: _kycVerified ? Icons.verified_rounded : DPIcons.badge,
-                label: _kycVerified ? 'Verified' : (_kycLabel == 'Not started' ? 'Not verified' : _kycLabel),
-                color: _kycVerified ? const Color(0xFF6EE7B7) : const Color(0xFFFDE68A),
-                onTap: _kycVerified || (u?.isSierraLeone ?? false) ? null : () => Navigator.pushNamed(context, '/kyc'),
-              ),
               _HeroChip(
                 icon: Icons.stairs_rounded,
                 label: tier < 4 ? 'Tier $tier · Upgrade' : 'Tier $tier',
@@ -571,7 +520,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               DPServiceTile(icon: DPIcons.user, label: 'Personal info', onTap: _showPersonalInfo),
               DPServiceTile(icon: DPIcons.lock, label: 'Security', onTap: () => setState(() => _securityView = true)),
               DPServiceTile(icon: DPIcons.referral, label: 'Refer & Earn', onTap: () => Navigator.pushNamed(context, '/referral')),
-              DPServiceTile(icon: DPIcons.bell, label: 'Alerts', onTap: () => Navigator.pushNamed(context, '/notifications')),
+              DPServiceTile(icon: Icons.storefront_rounded, label: 'Agent', onTap: () => Navigator.pushNamed(context, '/agent')),
             ],
           ),
         ),
@@ -587,19 +536,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             children: [
               _tile(
-                icon: DPIcons.shieldCheck,
-                title: 'KYC Verification',
-                status: _kycLabel,
-                statusColor: _kycColor,
-                onTap: () => Navigator.pushNamed(context, '/kyc'),
-              ),
-              _divider(),
-              _tile(
                 icon: Icons.stairs_rounded,
                 title: 'Account Level',
                 status: 'Tier $tier',
                 statusColor: const Color(0xFF3B82F6),
                 onTap: () => Navigator.pushNamed(context, '/tiers'),
+              ),
+              _divider(),
+              _tile(
+                icon: Icons.storefront_rounded,
+                title: 'Agent Programme',
+                status: switch (u?.json['agentStatus']) { 'active' => 'Agent', 'pending' => 'In review', _ => null },
+                statusColor: const Color(0xFF8B5CF6),
+                onTap: () => Navigator.pushNamed(context, '/agent'),
               ),
               _divider(),
               _tile(

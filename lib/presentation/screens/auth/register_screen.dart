@@ -1216,10 +1216,34 @@ class _RegisterScreenState extends State<RegisterScreen>
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'I agree to Dalabapay\'s Terms of use and Privacy policy.',
-                  style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+                    children: [
+                      const TextSpan(text: 'I agree to Dalabapay\'s '),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.baseline,
+                        baseline: TextBaseline.alphabetic,
+                        child: GestureDetector(
+                          onTap: () => Navigator.pushNamed(context, '/terms'),
+                          child: const Text('Terms & Conditions',
+                              style: TextStyle(color: _mint, fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: _mint)),
+                        ),
+                      ),
+                      const TextSpan(text: ' and '),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.baseline,
+                        baseline: TextBaseline.alphabetic,
+                        child: GestureDetector(
+                          onTap: () => Navigator.pushNamed(context, '/privacy'),
+                          child: const Text('Privacy Policy',
+                              style: TextStyle(color: _mint, fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.underline, decorationColor: _mint)),
+                        ),
+                      ),
+                      const TextSpan(text: '.'),
+                    ],
+                  ),
                 ),
               ),
             ],
