@@ -855,12 +855,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     DPStyle.e1 = _sl;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: _sl && DP.isDark ? const Color(0xFF03060F) : DP.bg,
+      backgroundColor: _sl ? (DP.isDark ? const Color(0xFF03060F) : const Color(0xFFF2F5FB)) : DP.bg,
       drawer: _buildDrawer(),
       body: Stack(
         children: [
           // E2: shifting colour and a giant floating logo behind everything.
-          if (_sl && DP.isDark) const Positioned.fill(child: E2Backdrop()),
+          if (_sl) Positioned.fill(child: E2Backdrop(light: !DP.isDark)),
           SafeArea(
         bottom: false,
         child: PopScope(

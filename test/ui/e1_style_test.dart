@@ -18,8 +18,10 @@ void main() {
       tester,
       'e1_style',
       () => Scaffold(
-        backgroundColor: DP.bg,
-        body: ListView(
+        backgroundColor: const Color(0xFFF2F5FB),
+        body: Stack(children: [
+          const Positioned.fill(child: E2Backdrop(light: true)),
+          ListView(
           padding: const EdgeInsets.fromLTRB(18, 40, 18, 18),
           children: [
             WalletStackCard(
@@ -49,13 +51,14 @@ void main() {
             const DPButton(label: 'Disabled', onPressed: null),
           ],
         ),
+        ]),
       ),
       size: const Size(390, 844),
     );
     expect(find.text('Wallet Balance'), findsOneWidget);
     await tester.tap(find.text('Withdraw'));
     expect(tapped, 'withdraw');
-    await tester.tap(find.textContaining('EARNINGS'));
+    await tester.tap(find.textContaining('Earnings'));
     expect(tapped, 'earnings');
     await tester.tap(find.byTooltip('Transaction history').evaluate().isEmpty ? find.byIcon(Icons.history_rounded) : find.byTooltip('Transaction history'));
     expect(tapped, 'history');

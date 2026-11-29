@@ -394,7 +394,10 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
 /// E2 background for the dark dashboard: green, blue and purple light that
 /// slowly shifts, with a giant Dalabapay mark floating faintly on the right.
 class E2Backdrop extends StatefulWidget {
-  const E2Backdrop({super.key});
+  /// [light] softens the glows for the light theme so text stays readable.
+  const E2Backdrop({super.key, this.light = false});
+
+  final bool light;
 
   @override
   State<E2Backdrop> createState() => _E2BackdropState();
@@ -423,20 +426,21 @@ class _E2BackdropState extends State<E2Backdrop> with SingleTickerProviderStateM
         animation: _t,
         builder: (context, _) {
           final w = still ? 0.0 : math.sin(_t.value * 2 * math.pi);
+          final k = widget.light ? 0.5 : 1.0;
           Widget glow(Color c, double a) => DecoratedBox(
                 decoration: BoxDecoration(gradient: RadialGradient(colors: [c.withValues(alpha: a), c.withValues(alpha: 0)])),
               );
           return Stack(
             children: [
-              Positioned(left: -160 + w * 30, top: -140, width: 480, height: 480, child: glow(const Color(0xFF10B981), 0.38)),
-              Positioned(right: -180 - w * 30, top: 220, width: 500, height: 500, child: glow(Color.lerp(const Color(0xFF2563EB), const Color(0xFF0EA5E9), (w + 1) / 2)!, 0.36)),
-              Positioned(left: -60, bottom: -220 + w * 20, width: 460, height: 460, child: glow(const Color(0xFF7C3AED), 0.28)),
+              Positioned(left: -160 + w * 30, top: -140, width: 480, height: 480, child: glow(const Color(0xFF10B981), 0.38 * k)),
+              Positioned(right: -180 - w * 30, top: 220, width: 500, height: 500, child: glow(Color.lerp(const Color(0xFF2563EB), const Color(0xFF0EA5E9), (w + 1) / 2)!, 0.36 * k)),
+              Positioned(left: -60, bottom: -220 + w * 20, width: 460, height: 460, child: glow(const Color(0xFF7C3AED), 0.28 * k)),
               Positioned(
                 right: -110,
                 top: 90 + w * 14,
                 child: Transform.rotate(
                   angle: -0.14 + w * 0.06,
-                  child: const Opacity(opacity: 0.08, child: DPLogoMark(size: 340)),
+                  child: Opacity(opacity: widget.light ? 0.06 : 0.08, child: const DPLogoMark(size: 340)),
                 ),
               ),
             ],
