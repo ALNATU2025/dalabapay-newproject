@@ -10,6 +10,7 @@ export 'dp_logo.dart';
 export 'dp_logo_loader.dart';
 export 'dp_screen_background.dart';
 export 'dp_pin.dart';
+export 'dp_brand_panel.dart';
 export 'dp_review.dart';
 export 'dp_motion.dart';
 export 'dp_catalog.dart';

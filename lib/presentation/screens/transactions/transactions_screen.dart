@@ -289,7 +289,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   else
                     SliverPadding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      sliver: SliverList(
+                      // The list sits on the brand gradient with the logo.
+                      sliver: DecoratedSliver(
+                        decoration: dpBrandDecoration(),
+                        sliver: SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                        sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, i) {
                             final day = parseDate(items[i]['createdAt']);
@@ -308,6 +313,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           },
                           childCount: items.length,
                         ),
+                      ),
+                      ),
                       ),
                     ),
                   if (_loadingMore)

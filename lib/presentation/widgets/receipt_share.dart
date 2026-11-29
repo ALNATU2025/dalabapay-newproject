@@ -159,6 +159,14 @@ class _ReceiptPicture extends StatelessWidget {
       child: Container(
         width: 400,
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+        // Soft brand gradient behind the whole picture.
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFF2FBF7), Color(0xFFF1F5FF), Color(0xFFF6F2FF)],
+          ),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -172,12 +180,11 @@ class _ReceiptPicture extends StatelessWidget {
               children: [
                 Container(
                   margin: const EdgeInsets.only(top: 32),
+                  child: DPBrandPanel(
+                  forceLight: true,
+                  radius: 18,
+                  markSize: 170,
                   padding: const EdgeInsets.fromLTRB(16, 44, 16, 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _line),
-                  ),
                   child: Column(
                     children: [
                       Text(d.title, textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 13.5)),
@@ -211,6 +218,7 @@ class _ReceiptPicture extends StatelessWidget {
                         ),
                       ],
                     ],
+                  ),
                   ),
                 ),
                 Container(

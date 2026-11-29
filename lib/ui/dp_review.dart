@@ -4,6 +4,7 @@
 // state and the handlers that already verify the PIN and run the payment.
 import 'package:flutter/material.dart';
 
+import 'dp_brand_panel.dart';
 import 'dp_logo.dart';
 import 'dp_lottie.dart';
 import 'dp_motion.dart';
@@ -441,12 +442,8 @@ class _ReceiptCard extends StatelessWidget {
       if (pending) const DPReviewRow('Status', 'Processing'),
       ...rows,
     ];
-    return Container(
-      decoration: BoxDecoration(
-        color: DP.surface,
-        borderRadius: BorderRadius.circular(DP.rLg),
-        border: Border.all(color: DP.border),
-      ),
+    return DPBrandPanel(
+      radius: DP.rLg,
       padding: EdgeInsets.fromLTRB(16, 8 + topGap, 16, 8),
       child: Column(
         children: [

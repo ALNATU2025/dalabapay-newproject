@@ -217,7 +217,9 @@ Future<void> showTransactionReceipt(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: DP.bg,
+    // Receipt on the app background: gradient glows + floating logo.
+    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(DP.rXl)),
     ),
@@ -225,7 +227,7 @@ Future<void> showTransactionReceipt(
       expand: false,
       initialChildSize: 0.82,
       maxChildSize: 0.95,
-      builder: (ctx, scroll) => SafeArea(
+      builder: (ctx, scroll) => DPScreenBackground(child: SafeArea(
         child: ListView(
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -272,7 +274,7 @@ Future<void> showTransactionReceipt(
               ),
             ),
             const SizedBox(height: 20),
-            DPCard(
+            DPBrandPanel(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               child: Column(
                 children: [
@@ -326,7 +328,7 @@ Future<void> showTransactionReceipt(
             ),
           ],
         ),
-      ),
+      )),
     ),
   );
 }

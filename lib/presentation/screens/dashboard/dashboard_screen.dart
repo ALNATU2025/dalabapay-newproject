@@ -656,7 +656,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             actionLabel: 'See All',
             onAction: () => _onNavTap(1),
           ),
-          DPCard(
+          DPBrandPanel(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: content,
           ),
