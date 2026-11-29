@@ -2,7 +2,11 @@
 // Profile + Security. Details come from the session (GET /api/me); the
 // notifications switch saves to PATCH /api/me/preferences.
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -426,7 +430,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
       children: [
-        DPCard(
+        DPBrandPanel(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Column(
             children: [
@@ -485,24 +489,103 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildProfile() {
+    final u = _user;
+    final tier = (u?.tier ?? 0) == 0 ? 1 : u!.tier;
+    String money(double v) => DP.moneyIn(v, u?.currency ?? 'NGN', decimals: false);
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
       children: [
-        DPAppear(child: _buildProfileHeader()),
-        const SizedBox(height: 20),
+        DPAppear(
+          scaleFrom: 0.96,
+          child: _ProfileHero(
+            name: u?.fullName ?? '',
+            phone: u?.phone ?? '',
+            email: u?.email ?? '',
+            photo: u?.avatarBytes,
+            uploading: _uploadingPhoto,
+            onPhoto: _changePhoto,
+            chips: [
+              _HeroChip(
+                icon: _kycVerified ? Icons.verified_rounded : DPIcons.badge,
+                label: _kycVerified ? 'Verified' : (_kycLabel == 'Not started' ? 'Not verified' : _kycLabel),
+                color: _kycVerified ? const Color(0xFF6EE7B7) : const Color(0xFFFDE68A),
+                onTap: _kycVerified || (u?.isSierraLeone ?? false) ? null : () => Navigator.pushNamed(context, '/kyc'),
+              ),
+              _HeroChip(
+                icon: Icons.stairs_rounded,
+                label: tier < 4 ? 'Tier $tier · Upgrade' : 'Tier $tier',
+                color: const Color(0xFF93C5FD),
+                onTap: () => Navigator.pushNamed(context, '/tiers'),
+              ),
+              _HeroChip(
+                icon: Icons.public_rounded,
+                label: (u?.isSierraLeone ?? false) ? 'Sierra Leone' : 'Nigeria',
+                color: const Color(0xFFC4B5FD),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        // Stats.
+        DPAppear(
+          delay: const Duration(milliseconds: 80),
+          child: Row(
+            children: [
+              Expanded(child: _StatTile(label: 'Wallet', value: money(u?.balance ?? 0), icon: DPIcons.wallet, hue: const Color(0xFF10B981))),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatTile(
+                  label: 'Earnings',
+                  value: money(u?.commissionBalance ?? 0),
+                  icon: DPIcons.sparkle,
+                  hue: const Color(0xFF8B5CF6),
+                  onTap: () => Navigator.pushNamed(context, '/commission'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatTile(
+                  label: 'Invite code',
+                  value: (u?.referralCode ?? '').isEmpty ? '—' : u!.referralCode,
+                  icon: DPIcons.referral,
+                  hue: const Color(0xFF3B82F6),
+                  onTap: () => Navigator.pushNamed(context, '/referral'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        // Quick actions.
+        DPAppear(
+          delay: const Duration(milliseconds: 140),
+          child: GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.82,
+            children: [
+              DPServiceTile(icon: DPIcons.user, label: 'Personal info', onTap: _showPersonalInfo),
+              DPServiceTile(icon: DPIcons.lock, label: 'Security', onTap: () => setState(() => _securityView = true)),
+              DPServiceTile(icon: DPIcons.referral, label: 'Refer & Earn', onTap: () => Navigator.pushNamed(context, '/referral')),
+              DPServiceTile(icon: DPIcons.bell, label: 'Alerts', onTap: () => Navigator.pushNamed(context, '/notifications')),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         _buildAppearance(),
-        const SizedBox(height: 16),
-        DPCard(
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('ACCOUNT', style: DP.caption.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        ),
+        DPBrandPanel(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Column(
             children: [
-              _tile(
-                icon: DPIcons.user,
-                title: 'Personal Information',
-                onTap: _showPersonalInfo,
-              ),
-              _divider(),
               _tile(
                 icon: DPIcons.shieldCheck,
                 title: 'KYC Verification',
@@ -512,27 +595,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _divider(),
               _tile(
-                icon: DPIcons.lock,
-                title: 'Security',
-                onTap: () => setState(() => _securityView = true),
+                icon: Icons.stairs_rounded,
+                title: 'Account Level',
+                status: 'Tier $tier',
+                statusColor: const Color(0xFF3B82F6),
+                onTap: () => Navigator.pushNamed(context, '/tiers'),
               ),
               _divider(),
               _tile(
                 icon: DPIcons.sparkle,
                 title: 'Earnings',
                 onTap: () => Navigator.pushNamed(context, '/commission'),
-              ),
-              _divider(),
-              _tile(
-                icon: DPIcons.referral,
-                title: 'Refer a Friend',
-                onTap: () => Navigator.pushNamed(context, '/referral'),
-              ),
-              _divider(),
-              _tile(
-                icon: DPIcons.bell,
-                title: 'Notifications',
-                onTap: () => Navigator.pushNamed(context, '/notifications'),
               ),
               if (_user?.isAdmin ?? false) ...[
                 _divider(),
@@ -544,7 +617,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => Navigator.pushNamed(context, '/admin'),
                 ),
               ],
-              _divider(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text('SUPPORT', style: DP.caption.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        ),
+        DPBrandPanel(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Column(
+            children: [
               _tile(
                 icon: DPIcons.help,
                 title: 'Help & Support',
@@ -559,13 +643,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         DPOutlineButton(
           label: 'Log Out',
           color: DP.red,
           icon: DPIcons.logout,
           onPressed: _confirmLogout,
         ),
+        const SizedBox(height: 10),
+        Center(child: Opacity(opacity: 0.5, child: DPWordmark(height: 18))),
       ],
     );
   }
@@ -574,7 +660,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildAppearance() {
     const modes = [ThemeMode.light, ThemeMode.dark, ThemeMode.system];
     final current = ThemeController.instance.value;
-    return DPCard(
+    return DPBrandPanel(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,109 +702,217 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
 
-  Widget _buildProfileHeader() {
-    const onNavy = Color(0xB3FFFFFF);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: DP.navyGradient,
-        borderRadius: BorderRadius.circular(DP.rXxl),
-        boxShadow: DP.glow(DP.navy, strength: 0.8),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 2),
+/// Profile hero: flowing green → blue → violet card with the floating logo,
+/// the photo in its spinning ring, name, contacts and status chips.
+class _ProfileHero extends StatefulWidget {
+  final String name;
+  final String phone;
+  final String email;
+  final Uint8List? photo;
+  final bool uploading;
+  final VoidCallback onPhoto;
+  final List<_HeroChip> chips;
+  const _ProfileHero({
+    required this.name,
+    required this.phone,
+    required this.email,
+    required this.photo,
+    required this.uploading,
+    required this.onPhoto,
+    required this.chips,
+  });
+
+  @override
+  State<_ProfileHero> createState() => _ProfileHeroState();
+}
+
+class _ProfileHeroState extends State<_ProfileHero> with SingleTickerProviderStateMixin {
+  late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST')) _t.repeat();
+  }
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _t,
+      builder: (context, child) {
+        final v = DPMotion.reduced(context) ? 0.25 : _t.value;
+        final w = math.sin(v * 2 * math.pi);
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            gradient: LinearGradient(
+              begin: Alignment(-1 + w * 0.6, -1),
+              end: Alignment(1, 1 - w * 0.6),
+              colors: DP.isDark
+                  ? const [Color(0xFF0B3B33), Color(0xFF12307A), Color(0xFF3B1C7A)]
+                  : const [Color(0xFF079A68), Color(0xFF2563EB), Color(0xFF7C3AED)],
             ),
-            child: GestureDetector(
-              onTap: _changePhoto,
+            boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withValues(alpha: 0.30), blurRadius: 30, offset: const Offset(0, 14))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -30 + w * 10,
+                  top: -20,
+                  child: Opacity(opacity: 0.12, child: Transform.rotate(angle: -0.2, child: const DPLogoMark(size: 170))),
+                ),
+                Positioned(
+                  left: -40,
+                  bottom: -60,
+                  child: Container(
+                    width: 160,
+                    height: 160,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.18), Colors.white.withValues(alpha: 0)]),
+                    ),
+                  ),
+                ),
+                child!,
+              ],
+            ),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+        child: Column(
+          children: [
+            GestureDetector(
+              onTap: widget.onPhoto,
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  ClipOval(
-                    child: SizedBox(
-                      width: 64,
-                      height: 64,
-                      child: DPAvatar(name: _user?.fullName ?? '', bytes: _user?.avatarBytes, size: 64),
-                    ),
-                  ),
+                  DPAuthAvatar(name: widget.name, bytes: widget.photo, size: 84),
                   Positioned(
-                    right: -4,
-                    bottom: -4,
+                    right: 2,
+                    bottom: 4,
                     child: Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(color: DP.green, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                      child: _uploadingPhoto
-                          ? const Padding(padding: EdgeInsets.all(5), child: DPLogoLoader(size: 26, ring: false, disc: true))
-                          : const Icon(DPIcons.camera, size: 14, color: Colors.white),
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8)],
+                      ),
+                      child: widget.uploading
+                          ? const Padding(padding: EdgeInsets.all(4), child: DPLogoLoader(size: 22, ring: false))
+                          : const Icon(DPIcons.camera, size: 16, color: Color(0xFF2563EB)),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _user?.fullName ?? '',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(_user?.phone ?? '', style: const TextStyle(color: onNavy, fontSize: 13)),
-                const SizedBox(height: 1),
-                Text(
-                  _user?.email ?? '',
-                  style: const TextStyle(color: onNavy, fontSize: 13),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(DP.rPill),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _kycVerified ? Icons.verified_rounded : DPIcons.badge,
-                        size: 14,
-                        color: _kycVerified ? const Color(0xFF7FE3BC) : const Color(0xFFFFD58A),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        _kycVerified
-                            ? 'Verified'
-                            : (_kycLabel == 'Not started' ? 'Not verified' : _kycLabel),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            const SizedBox(height: 10),
+            Text(
+              widget.name,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
             ),
-          ),
-        ],
+            const SizedBox(height: 2),
+            Text(
+              [widget.phone, widget.email].where((x) => x.isNotEmpty).join('  ·  '),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12.5),
+            ),
+            const SizedBox(height: 14),
+            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: widget.chips),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+  const _HeroChip({required this.icon, required this.label, required this.color, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+          if (onTap != null) ...[
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// Small glass stat card with a gradient icon dot.
+class _StatTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color hue;
+  final VoidCallback? onTap;
+  const _StatTile({required this.label, required this.value, required this.icon, required this.hue, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: DPBrandPanel(
+        radius: 18,
+        markSize: 70,
+        padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [hue, Color.lerp(hue, const Color(0xFF2563EB), 0.5)!]),
+              ),
+              child: Icon(icon, size: 15, color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: DP.ink)),
+            ),
+            Text(label, style: DP.caption),
+          ],
+        ),
       ),
     );
   }

@@ -1428,8 +1428,10 @@ class DPMenuRow extends StatelessWidget {
   }
 }
 
-/// Service tile from the design: white bordered card, round tinted icon
-/// (or the 3D icon image when [image] exists), label underneath.
+/// Service tile: a frosted glass card with a thin gradient rim in the
+/// tile's own hue, a soft glow in the corner, and the icon in a glossy
+/// gradient bubble. Each service gets a hue from its name, so the grid is
+/// colourful but stays in the brand family.
 class DPServiceTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1454,98 +1456,155 @@ class DPServiceTile extends StatelessWidget {
     this.tint,
   });
 
+  static const _hues = [
+    Color(0xFF10B981), // green
+    Color(0xFF3B82F6), // blue
+    Color(0xFF8B5CF6), // violet
+    Color(0xFF06B6D4), // cyan
+    Color(0xFFF59E0B), // amber
+    Color(0xFFEC4899), // pink
+  ];
+
+  Color get _hue {
+    var h = 0;
+    for (final c in label.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return _hues[h % _hues.length];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final dark = DP.isDark;
+    final hue = disabled ? DP.faint : _hue;
     final c = disabled ? DP.faint : (color ?? DP.navyIcon);
-    final iconWidget = Icon(icon, size: 22, color: c);
+    final iconWidget = Icon(icon, size: 22, color: disabled ? DP.faint : Color.lerp(hue, Colors.black, dark ? 0 : 0.25));
+    final r = BorderRadius.circular(DP.rXl);
     return Semantics(
       button: true,
       label: label,
       child: DPPressable(
         enabled: onTap != null && !disabled,
         pressedScale: 0.94,
-        child: DecoratedBox(
+        child: Container(
+          // Gradient rim.
+          padding: const EdgeInsets.all(1.3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(DP.rXl),
-            boxShadow: disabled ? const [] : DP.shadowSm,
+            borderRadius: r,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                hue.withValues(alpha: dark ? 0.55 : 0.45),
+                (dark ? Colors.white : Colors.white).withValues(alpha: dark ? 0.06 : 0.9),
+                const Color(0xFF2563EB).withValues(alpha: dark ? 0.35 : 0.25),
+              ],
+            ),
+            boxShadow: disabled || dark
+                ? const []
+                : [BoxShadow(color: hue.withValues(alpha: 0.16), blurRadius: 16, offset: const Offset(0, 8))],
           ),
           child: Material(
-          color: DP.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DP.rXl),
-            side: BorderSide(color: DP.borderSoft),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(DP.rXl),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: tint ?? c.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(DP.rLg),
-                        ),
-                        child: image == null
-                            ? iconWidget
-                            : DPImage(
-                                image!,
-                                width: 30,
-                                height: 30,
-                                fallback: iconWidget,
-                              ),
-                      ),
-                      if (tag != null)
-                        Positioned(
-                          top: -6,
-                          right: -14,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: DP.amberBg,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              tag!,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w700,
-                                color: DP.amber,
-                              ),
-                            ),
+            color: Colors.transparent,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(DP.rXl - 1.3),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: dark
+                      ? [Color.lerp(const Color(0xFF111A30), hue, 0.10)!, const Color(0xFF0B1224)]
+                      : [Colors.white.withValues(alpha: 0.92), Color.lerp(Colors.white, hue, 0.08)!],
+                ),
+              ),
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(DP.rXl - 1.3),
+                splashColor: hue.withValues(alpha: 0.12),
+                child: Stack(
+                  children: [
+                    // Corner glow.
+                    Positioned(
+                      right: -18,
+                      top: -18,
+                      child: IgnorePointer(
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(colors: [hue.withValues(alpha: dark ? 0.30 : 0.22), hue.withValues(alpha: 0)]),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.2,
-                      fontWeight: FontWeight.w600,
-                      color: disabled ? DP.faint : DP.ink,
+                      ),
                     ),
-                  ),
-                ],
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: tint != null
+                                        ? [tint!, tint!]
+                                        : [hue.withValues(alpha: dark ? 0.32 : 0.20), hue.withValues(alpha: dark ? 0.10 : 0.05)],
+                                  ),
+                                  border: Border.all(color: dark ? hue.withValues(alpha: 0.35) : Colors.white, width: 1.5),
+                                  boxShadow: disabled ? null : [BoxShadow(color: hue.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))],
+                                ),
+                                child: image == null
+                                    ? iconWidget
+                                    : DPImage(image!, width: 30, height: 30, fallback: Icon(icon, size: 22, color: c)),
+                              ),
+                              if (tag != null)
+                                Positioned(
+                                  top: -6,
+                                  right: -14,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFEC4899)]),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      tag!,
+                                      style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.2,
+                              fontWeight: FontWeight.w700,
+                              color: disabled ? DP.faint : DP.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );
