@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'dp_logo.dart';
+import 'dp_logo_loader.dart';
 import 'dp_lottie.dart';
 import 'dp_motion.dart';
 import 'dp_style.dart';
