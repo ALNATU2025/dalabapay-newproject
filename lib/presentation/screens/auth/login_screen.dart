@@ -479,7 +479,7 @@ class _LoginScreenState extends State<LoginScreen>
               height: 54,
               child: Center(
                 child: _isLoading
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                    ? const SizedBox(width: 28, height: 28, child: DPLogoLoader(size: 28, ring: false, disc: true))
                     : const Text('Log in', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
               ),
             ),

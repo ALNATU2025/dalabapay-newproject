@@ -338,7 +338,7 @@ class _AdminVtpassPortalPageState extends State<AdminVtpassPortalPage> {
     if (s == null) {
       return Center(
         child: _summaryError == null
-            ? const CircularProgressIndicator(color: _green)
+            ? const DPLogoLoader(size: 52)
             : Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -381,7 +381,7 @@ class _AdminVtpassPortalPageState extends State<AdminVtpassPortalPage> {
                 if (_loadingSummary)
                   const Padding(
                     padding: EdgeInsets.all(9),
-                    child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _green)),
+                    child: SizedBox(width: 18, height: 18, child: DPLogoLoader(size: 24, ring: false)),
                   ),
               ],
             ),
@@ -820,7 +820,7 @@ class _AdminVtpassPortalPageState extends State<AdminVtpassPortalPage> {
                   const SizedBox(height: 80),
                   Center(
                     child: _loadingList
-                        ? const CircularProgressIndicator(color: _green)
+                        ? const DPLogoLoader(size: 52)
                         : Column(children: [
                             Icon(_listError == null ? Icons.receipt_long_outlined : Icons.cloud_off_rounded, size: 40, color: DP.muted),
                             const SizedBox(height: 8),
@@ -838,7 +838,7 @@ class _AdminVtpassPortalPageState extends State<AdminVtpassPortalPage> {
                         padding: const EdgeInsets.all(12),
                         child: Center(
                           child: _loadingList
-                              ? const CircularProgressIndicator(color: _green)
+                              ? const DPLogoLoader(size: 52)
                               : OutlinedButton(
                                   onPressed: () {
                                     _page++;

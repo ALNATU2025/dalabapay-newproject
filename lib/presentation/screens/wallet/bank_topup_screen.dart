@@ -268,7 +268,7 @@ class _BankTopUpScreenState extends State<BankTopUpScreen> {
         if (sent)
           Row(
             children: [
-              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2)),
+              const SizedBox(width: 18, height: 18, child: DPLogoLoader(size: 24, ring: false)),
               const SizedBox(width: 12),
               Expanded(child: Text('Checking… this page updates by itself.', style: DP.bodyStrong)),
             ],

@@ -146,7 +146,7 @@ class _AdminSendNotificationPageState extends State<AdminSendNotificationPage> {
             if (loading)
               const Padding(
                 padding: EdgeInsets.all(20),
-                child: Center(child: CircularProgressIndicator(color: DP.green)),
+                child: Center(child: DPLogoLoader(size: 52)),
               )
             else if (users.isEmpty)
               const DPEmptyState(

@@ -990,7 +990,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               height: 54,
               child: Center(
                 child: loading
-                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                    ? const SizedBox(width: 28, height: 28, child: DPLogoLoader(size: 28, ring: false, disc: true))
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

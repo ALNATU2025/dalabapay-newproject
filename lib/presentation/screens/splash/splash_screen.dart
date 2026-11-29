@@ -96,35 +96,6 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  /// Loader from the design: navy dot · green pill · light-green dot,
-  /// the pill travelling between them.
-  Widget _dots() {
-    return AnimatedBuilder(
-      animation: _mainController,
-      builder: (context, _) {
-        final active = ((_mainController.value * 6).floor() % 3);
-        const colors = [DP.navy, DP.green, DP.greenSoft];
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(3, (i) {
-            final on = i == active;
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              width: on ? 30 : 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: colors[i],
-                borderRadius: BorderRadius.circular(5),
-              ),
-            );
-          }),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -185,7 +156,8 @@ class _SplashScreenState extends State<SplashScreen>
                                     ),
                                   ],
                                 ),
-                                child: DPLogoMark(size: logo),
+                                // The mark itself is the loader: its chevrons flow downward.
+                                child: DPLogoLoader(size: logo / 0.9, ring: false, semanticLabel: 'Dalabapay is loading'),
                               ),
                               SizedBox(height: logo * 0.18),
                               FittedBox(
@@ -225,8 +197,6 @@ class _SplashScreenState extends State<SplashScreen>
                                   ),
                                 ),
                               ),
-                              SizedBox(height: logo * 0.32),
-                              _dots(),
                             ],
                           ),
                         ),

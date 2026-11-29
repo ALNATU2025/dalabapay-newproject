@@ -337,12 +337,9 @@ class DPButton extends StatelessWidget {
           child: Center(
             child: loading
                 ? SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      valueColor: AlwaysStoppedAnimation<Color>(foreground),
-                    ),
+                    width: 28,
+                    height: 28,
+                    child: DPLogoLoader(size: 28, ring: false, disc: true),
                   )
                 : Row(
                     mainAxisSize: MainAxisSize.min,

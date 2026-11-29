@@ -158,7 +158,7 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
       child: SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: DPLogoLoader(size: 24, ring: false),
       ),
     );
 

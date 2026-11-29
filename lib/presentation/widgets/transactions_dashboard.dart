@@ -121,7 +121,7 @@ class _TransactionsDashboardState extends State<TransactionsDashboard> {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2, color: DP.green),
+                child: DPLogoLoader(size: 24, ring: false),
               ),
           ],
         ),
@@ -162,7 +162,7 @@ class _TransactionsDashboardState extends State<TransactionsDashboard> {
       return const SizedBox(
         key: ValueKey('loading'),
         height: 180,
-        child: Center(child: CircularProgressIndicator(color: DP.green)),
+        child: Center(child: DPLogoLoader(size: 52)),
       );
     }
     if (_data == null) {

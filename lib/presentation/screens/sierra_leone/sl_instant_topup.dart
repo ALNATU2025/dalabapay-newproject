@@ -345,7 +345,7 @@ class _SlInstantTopupState extends State<SlInstantTopup> {
         _stepLine(3, 'Stay on this page: your wallet is credited automatically.'),
         const SizedBox(height: 14),
         Row(children: [
-          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: DP.green)),
+          const SizedBox(width: 18, height: 18, child: DPLogoLoader(size: 24, ring: false)),
           const SizedBox(width: 10),
           Expanded(child: Text('Waiting for your payment…', style: DP.caption)),
           TextButton(onPressed: _check, child: const Text('Check now')),

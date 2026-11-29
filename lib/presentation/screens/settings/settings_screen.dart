@@ -654,7 +654,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       height: 26,
                       decoration: BoxDecoration(color: DP.green, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
                       child: _uploadingPhoto
-                          ? const Padding(padding: EdgeInsets.all(5), child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          ? const Padding(padding: EdgeInsets.all(5), child: DPLogoLoader(size: 26, ring: false, disc: true))
                           : const Icon(DPIcons.camera, size: 14, color: Colors.white),
                     ),
                   ),

@@ -567,7 +567,7 @@ class _PayoutScreenState extends State<PayoutScreen> {
             suffix: _lookingUp
                 ? const Padding(
                     padding: EdgeInsets.all(14),
-                    child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: SizedBox(width: 18, height: 18, child: DPLogoLoader(size: 24, ring: false)),
                   )
                 : _verifiedName != null
                     ? const Padding(padding: EdgeInsets.all(12), child: Icon(DPIcons.checkCircle, color: DP.green))

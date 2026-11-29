@@ -275,7 +275,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
                                 width: 20,
                                 height: 20,
                                 child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                    DPLogoLoader(size: 24, ring: false),
                               ),
                             )
                           : Icon(
