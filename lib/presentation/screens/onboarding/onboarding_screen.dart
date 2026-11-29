@@ -23,7 +23,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // slides advertise services with no backend yet).
   final List<OnboardingData> _onboardingData = [
     OnboardingData(
-      image: 'assets/images/onboarding_1.png',
+      image: 'assets/images/onboarding_1.jpg',
       icon: DPIcons.wallet,
       eyebrow: '',
       title: 'Manage Your\nWallet & Pay Bills',
@@ -31,7 +31,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Top up your wallet, pay bills, buy airtime, data and more — all in one place.',
     ),
     OnboardingData(
-      image: 'assets/images/onboarding_2.png',
+      image: 'assets/images/onboarding_2.jpg',
       icon: DPIcons.bolt,
       eyebrow: '',
       title: 'Instant Payments,\n24/7',
@@ -39,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'No queue, no stress. Airtime, data, TV and electricity delivered in seconds — any time of day.',
     ),
     OnboardingData(
-      image: 'assets/images/onboarding_3.png',
+      image: 'assets/images/onboarding_3.jpg',
       icon: DPIcons.sparkle,
       eyebrow: '',
       title: 'Earn As\nYou Pay',

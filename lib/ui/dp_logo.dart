@@ -20,9 +20,9 @@ class DPAssets {
   static const String wordmarkLight = '${_d}logo_wordmark_light.png'; // for dark backgrounds
 
   // Onboarding illustrations (portrait, transparent PNG)
-  static const String onboarding1 = '${_d}onboarding_1.png';
-  static const String onboarding2 = '${_d}onboarding_2.png';
-  static const String onboarding3 = '${_d}onboarding_3.png';
+  static const String onboarding1 = '${_d}onboarding_1.jpg';
+  static const String onboarding2 = '${_d}onboarding_2.jpg';
+  static const String onboarding3 = '${_d}onboarding_3.jpg';
 
   // Service icons (3D style, square, transparent PNG)
   static const String svcAirtime = '${_d}svc_airtime.png';
