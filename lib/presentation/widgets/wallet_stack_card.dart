@@ -192,7 +192,9 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
         borderRadius: BorderRadius.circular(22),
         child: Container(
           decoration: BoxDecoration(
-            gradient: widget.neon
+            // Dark mode: the dark neon card. Light mode: the same card on a
+            // flowing green ↔ blue gradient.
+            gradient: widget.neon && DP.isDark
                 ? const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF141826), Color(0xFF0B1020)])
                 : LinearGradient(
                     begin: Alignment(-1.4 + shift, -1),
@@ -339,16 +341,19 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
                           onTap: widget.onEarnings,
                           child: Container(
                             padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
-                            decoration: BoxDecoration(color: _green.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                            decoration: BoxDecoration(
+                              color: DP.isDark ? _green.withValues(alpha: 0.16) : Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                             child: ExcludeSemantics(
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
                                     'Earnings ${widget.visible ? DP.naira(widget.earnings) : '• • • •'}',
-                                    style: const TextStyle(color: _mint, fontSize: 12, fontWeight: FontWeight.w700),
+                                    style: TextStyle(color: DP.isDark ? _mint : Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
                                   ),
-                                  const Icon(Icons.chevron_right_rounded, size: 16, color: _mint),
+                                  Icon(Icons.chevron_right_rounded, size: 16, color: DP.isDark ? _mint : Colors.white),
                                 ],
                               ),
                             ),
@@ -368,7 +373,8 @@ class _WalletStackCardState extends State<WalletStackCard> with SingleTickerProv
 
   Widget _pill(WalletPill p) {
     final dark = Color.lerp(p.color, Colors.black, 0.25)!;
-    final neon = widget.neon;
+    // Dark pills only on the dark card; light mode keeps white pills.
+    final neon = widget.neon && DP.isDark;
     return Material(
       color: neon ? Color.lerp(const Color(0xFF060A16), p.color, 0.08) : DP.surface,
       shape: StadiumBorder(side: BorderSide(color: p.color, width: 1.5)),

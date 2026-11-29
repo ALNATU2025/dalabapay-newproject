@@ -13,6 +13,12 @@ void main() {
 
   testWidgets('E1 wallet card, banner and button', (tester) async {
     DPStyle.e1 = true;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      precacheImage(const AssetImage('assets/images/dalabapay_logo_white.png'), c);
+      precacheImage(const AssetImage('assets/images/logo_mark.png'), c);
+      return const SizedBox();
+    })));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
     var tapped = '';
     await snap(
       tester,
