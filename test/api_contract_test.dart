@@ -76,7 +76,7 @@ void main() {
     final backendDir = Platform.environment['BACKEND_DIR'];
     if (backendDir != null) {
       for (final u in [friend, me]) {
-        final r = await Process.run('node', ['scripts/approve-user.js', str(u['email'])], workingDirectory: backendDir);
+        final r = await Process.run('node', ['scripts/approve-user.js', str(u['email']), '--tier', '4'], workingDirectory: backendDir);
         expect(r.exitCode, 0, reason: '${r.stdout}\n${r.stderr}');
       }
     }
