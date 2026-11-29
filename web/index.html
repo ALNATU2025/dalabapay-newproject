@@ -24,7 +24,8 @@
     /* Shown while the app loads: just the logo loader (no splash screen on
        the web). It sits BEHIND the app (z-index -1), so it can never cover
        it, and it is removed as soon as the app appears. */
-    html, body { margin: 0; height: 100%; background: #ffffff; }
+    html { background: #ffffff; }
+    html, body { margin: 0; height: 100%; }
     #dp-loading {
       position: fixed; inset: 0; z-index: -1; display: flex; flex-direction: column;
       align-items: center; justify-content: center; pointer-events: none;
