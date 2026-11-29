@@ -9,7 +9,7 @@ import 'screenshot_helpers.dart';
 
 void main() {
   setUpAll(loadTestFonts);
-  tearDown(() => DPStyle.e1 = false);
+  tearDown(() => DPStyle.e1 = true);
 
   testWidgets('E1 wallet card, banner and button', (tester) async {
     DPStyle.e1 = true;

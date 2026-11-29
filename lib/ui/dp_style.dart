@@ -9,7 +9,7 @@ class DPStyle {
   DPStyle._();
 
   /// Set by the dashboard from the signed-in account.
-  static bool e1 = false;
+  static bool e1 = true;
 
   /// The flowing wallet-card colours.
   static const flow = [Color(0xFF15368A), Color(0xFF1D4ED8), Color(0xFF0E7490), Color(0xFF0F766E), Color(0xFF079A68)];

@@ -290,7 +290,7 @@ class _UserDisputesPageState extends State<UserDisputesPage> {
         .length;
     final resolved = _disputes.where((d) => d.status == 'resolved').length;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: _loading
             ? const Column(children: [DPTopBar(title: 'My Disputes'), Expanded(child: SingleChildScrollView(child: DPLoading.list(rows: 4)))])

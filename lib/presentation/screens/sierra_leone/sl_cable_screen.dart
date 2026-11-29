@@ -153,7 +153,7 @@ class _SlCableScreenState extends State<SlCableScreen> with SlAvailability {
     final canVerify = _card.text.trim().length >= 6 && !_verifying;
     final c = _customer;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

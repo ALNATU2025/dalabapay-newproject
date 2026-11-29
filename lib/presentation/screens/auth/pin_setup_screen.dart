@@ -97,7 +97,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     final changing = !widget.isFirstTime;
     final current = _isConfirming ? _confirmPin : _pin;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),

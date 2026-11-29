@@ -95,7 +95,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DP.surface,
+      backgroundColor: Colors.transparent,
       body: DPWaveBackground(child: SafeArea(
         child: Column(
           children: [

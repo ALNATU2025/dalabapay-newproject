@@ -140,7 +140,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     final phone = _phoneController.text.trim();
 
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

@@ -424,49 +424,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildBalanceCard() {
     final user = Session.instance.user;
-    // Sierra Leone: the new wallet card (Earnings card behind, actions
-    // hanging off the bottom). Nigeria keeps the current card for now.
-    if (_sl) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
-        child: WalletStackCard(
-          neon: true, // same E2 card in light and dark mode
-          balance: user?.balance ?? 0,
-          earnings: user?.commissionBalance ?? 0,
-          visible: _isBalanceVisible,
-          onToggleVisible: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
-          onEarnings: () => _go('/commission'),
-          onHistory: () => _onNavTap(1),
-          pills: [
-            WalletPill('Add Money', const Color(0xFF10B981), () => _go('/wallet')),
-            WalletPill('Withdraw', const Color(0xFF3B82F6), () => _go('/sl/withdraw')),
-            WalletPill('Send', const Color(0xFF8B5CF6), () => _go('/send-money')),
-          ],
-        ),
-      );
-    }
+    // The wallet card: Earnings tag, actions hanging off the bottom; dark
+    // neon in dark mode, flowing green/blue gradient in light mode.
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
-      child: DPBalanceCard(
+      child: WalletStackCard(
+        neon: true,
         balance: user?.balance ?? 0,
         earnings: user?.commissionBalance ?? 0,
         visible: _isBalanceVisible,
-        onToggleVisible: () =>
-            setState(() => _isBalanceVisible = !_isBalanceVisible),
+        onToggleVisible: () => setState(() => _isBalanceVisible = !_isBalanceVisible),
         onEarnings: () => _go('/commission'),
-        actions: [
-          DPQuickAction(DPIcons.plus, 'Add Money', () => _go('/wallet')),
-          DPQuickAction(DPIcons.upRight, 'Send', () => _go('/send-money')),
-          // Sierra Leone: Withdraw to your own Orange Money / Afrimoney.
+        onHistory: () => _onNavTap(1),
+        pills: [
+          WalletPill('Add Money', const Color(0xFF10B981), () => _go('/wallet')),
           if (_sl)
-            DPQuickAction(DPIcons.downLeft, 'Withdraw', () => _go('/sl/withdraw'))
+            WalletPill('Withdraw', const Color(0xFF3B82F6), () => _go('/sl/withdraw'))
           else
-            DPQuickAction(
-              DPIcons.receipt,
-              'Pay Bills',
-              () => _showServiceGroup('Pay Bill', 'Electricity, airtime and data', _billGroup),
-            ),
-          DPQuickAction(DPIcons.history, 'History', () => _onNavTap(1)),
+            WalletPill('Pay Bills', const Color(0xFF3B82F6),
+                () => _showServiceGroup('Pay Bill', 'Electricity, airtime and data', _billGroup)),
+          WalletPill('Send', const Color(0xFF8B5CF6), () => _go('/send-money')),
         ],
       ),
     );
@@ -852,15 +829,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildScaffold(BuildContext context) {
     // Sierra Leone accounts get the new E1 look across the app first.
-    DPStyle.e1 = _sl;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: _sl ? (DP.isDark ? const Color(0xFF03060F) : const Color(0xFFF2F5FB)) : DP.bg,
+      backgroundColor: Colors.transparent,
       drawer: _buildDrawer(),
       body: Stack(
         children: [
           // E2: shifting colour and a giant floating logo behind everything.
-          if (_sl) Positioned.fill(child: E2Backdrop(light: !DP.isDark)),
           SafeArea(
         bottom: false,
         child: PopScope(

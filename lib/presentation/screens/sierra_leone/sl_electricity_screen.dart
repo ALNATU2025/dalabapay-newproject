@@ -115,7 +115,7 @@ class _SlElectricityScreenState extends State<SlElectricityScreen> with SlAvaila
         : null;
     final canVerify = _meter.text.trim().length >= 6 && !_verifying;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

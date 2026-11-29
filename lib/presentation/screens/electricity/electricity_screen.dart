@@ -172,7 +172,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
         _quickAmounts.map((a) => DP.naira(a, decimals: false)).toList();
 
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

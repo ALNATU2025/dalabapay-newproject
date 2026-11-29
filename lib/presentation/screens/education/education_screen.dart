@@ -188,7 +188,7 @@ class _EducationScreenState extends State<EducationScreen> {
   Widget build(BuildContext context) {
     final total = (_plan?.price ?? 0) * _quantity;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

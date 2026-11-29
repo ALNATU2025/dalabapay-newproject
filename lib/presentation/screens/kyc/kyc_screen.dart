@@ -229,7 +229,7 @@ class _KYCScreenState extends State<KYCScreen> {
     if (user != null &&
         (user.dedicatedAccount != null || user.kycStatus == 'pending')) {
       return Scaffold(
-        backgroundColor: DP.bg,
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           child: Column(
             children: [
@@ -241,7 +241,7 @@ class _KYCScreenState extends State<KYCScreen> {
       );
     }
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

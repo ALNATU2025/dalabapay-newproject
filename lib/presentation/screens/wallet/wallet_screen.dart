@@ -211,7 +211,7 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
   Widget build(BuildContext context) {
     final showForm = _method != 0;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

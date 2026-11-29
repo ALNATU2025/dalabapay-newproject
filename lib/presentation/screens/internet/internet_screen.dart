@@ -166,7 +166,7 @@ class _InternetScreenState extends State<InternetScreen> {
   Widget build(BuildContext context) {
     final phone = _phoneController.text.trim();
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

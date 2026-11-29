@@ -175,7 +175,7 @@ class _TransactionValidationPageState extends State<TransactionValidationPage> {
   Widget build(BuildContext context) {
     final recent = _recent;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

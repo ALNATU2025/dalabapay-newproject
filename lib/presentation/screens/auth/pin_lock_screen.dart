@@ -30,7 +30,7 @@ class _PinLockScreenState extends State<PinLockScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),

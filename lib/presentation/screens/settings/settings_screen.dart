@@ -355,7 +355,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (!didPop && _securityView) setState(() => _securityView = false);
       },
       child: Scaffold(
-        backgroundColor: DP.bg,
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           bottom: false,
           child: Column(

@@ -322,7 +322,7 @@ class _ReviewPageState extends State<_ReviewPage> {
       ];
       if (status == 'failed' || status == 'refunded') {
         return Scaffold(
-          backgroundColor: DP.bg,
+          backgroundColor: Colors.transparent,
           body: _FailedPanel(
             title: 'Payment failed',
             message: txn['refunded'] == true
@@ -337,7 +337,7 @@ class _ReviewPageState extends State<_ReviewPage> {
       final pending = status == 'pending';
       final commission = toDouble(txn['commission']);
       return Scaffold(
-        backgroundColor: DP.bg,
+        backgroundColor: Colors.transparent,
         body: DPSuccessPanel(
           title: pending ? 'Payment Pending' : widget.successTitle,
           subtitle: pending
@@ -362,7 +362,7 @@ class _ReviewPageState extends State<_ReviewPage> {
     return PopScope(
       canPop: !_processing,
       child: Scaffold(
-        backgroundColor: DP.bg,
+        backgroundColor: Colors.transparent,
         body: ValueListenableBuilder<AppUser?>(
           valueListenable: Session.instance,
           builder: (context, user, _) => DPReviewPanel(

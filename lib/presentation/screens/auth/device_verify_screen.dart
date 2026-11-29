@@ -177,7 +177,7 @@ class _DeviceVerifyScreenState extends State<DeviceVerifyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DP.surface,
+      backgroundColor: Colors.transparent,
       body: DPWaveBackground(
         child: SafeArea(
           child: Column(

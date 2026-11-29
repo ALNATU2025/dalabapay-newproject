@@ -56,7 +56,8 @@ class AppTheme {
     brightness: dark ? Brightness.dark : Brightness.light,
     pageTransitionsTheme: DPMotion.pageTransitions,
     primaryColor: primaryColor,
-    scaffoldBackgroundColor: DP.bg,
+    // Transparent: every page route paints DPScreenBackground underneath.
+    scaffoldBackgroundColor: Colors.transparent,
     canvasColor: DP.bg,
     dividerColor: DP.border,
     splashFactory: InkRipple.splashFactory,

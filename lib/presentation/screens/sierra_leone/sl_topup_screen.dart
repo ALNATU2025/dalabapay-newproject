@@ -157,7 +157,7 @@ class _SlTopUpScreenState extends State<SlTopUpScreen> with SlAvailability {
         ? DP.naira(amount.toInt(), decimals: false)
         : null;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

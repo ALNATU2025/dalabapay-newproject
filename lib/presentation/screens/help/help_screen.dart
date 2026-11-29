@@ -160,7 +160,7 @@ class _HelpScreenState extends State<HelpScreen> {
             .toList();
 
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

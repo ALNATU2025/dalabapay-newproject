@@ -84,7 +84,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DP.surface,
+      backgroundColor: Colors.transparent,
       body: DPWaveBackground(child: SafeArea(
         child: Column(
           children: [

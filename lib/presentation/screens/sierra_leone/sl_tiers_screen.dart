@@ -55,7 +55,7 @@ class _SlTiersScreenState extends State<SlTiersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -362,7 +362,7 @@ class _SlUpgradeScreenState extends State<SlUpgradeScreen> {
   Widget build(BuildContext context) {
     final t = widget.tier;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

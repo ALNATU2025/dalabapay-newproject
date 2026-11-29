@@ -24,7 +24,7 @@ class PayBillsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ServicesView(
           recentTransactions: recentTransactions,
@@ -234,7 +234,7 @@ class BillsScreen extends StatelessWidget {
       DPService('More', DPIcons.grid, '/services', DPAssets.svcMore, DP.navyIcon),
     ];
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -287,7 +287,7 @@ class BillsScreen extends StatelessWidget {
       DPService('Data', DPIcons.wifi, '/sl/data', DPAssets.svcData, DP.navyIcon),
     ];
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

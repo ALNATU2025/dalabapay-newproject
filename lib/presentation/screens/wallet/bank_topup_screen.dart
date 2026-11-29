@@ -149,7 +149,7 @@ class _BankTopUpScreenState extends State<BankTopUpScreen> {
         if (await _confirmLeave() && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        backgroundColor: DP.bg,
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           child: Column(
             children: [

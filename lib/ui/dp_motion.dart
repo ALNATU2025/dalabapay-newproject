@@ -10,6 +10,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import 'dp_screen_background.dart';
+
 import 'dp_tokens.dart';
 
 class DPMotion {
@@ -32,7 +34,7 @@ class DPMotion {
   static const PageTransitionsTheme pageTransitions = PageTransitionsTheme(
     builders: {
       TargetPlatform.android: DPPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: DPCupertinoTransitionsBuilder(),
       TargetPlatform.macOS: DPPageTransitionsBuilder(),
       TargetPlatform.windows: DPPageTransitionsBuilder(),
       TargetPlatform.linux: DPPageTransitionsBuilder(),
@@ -44,6 +46,27 @@ class DPMotion {
 /// New screens swipe in from the right with a soft bounce, fading in and
 /// settling to full size; the screen underneath drifts left and dims a little.
 /// Used for every screen change (login, sign-up, forgot password, dashboard…).
+/// iOS: the native swipe-back transition, over the shared background.
+class DPCupertinoTransitionsBuilder extends PageTransitionsBuilder {
+  const DPCupertinoTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) =>
+      const CupertinoPageTransitionsBuilder().buildTransitions(
+        route,
+        context,
+        animation,
+        secondaryAnimation,
+        DPScreenBackground(child: child),
+      );
+}
+
 class DPPageTransitionsBuilder extends PageTransitionsBuilder {
   const DPPageTransitionsBuilder();
 
@@ -75,6 +98,8 @@ class DPPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // Same background (gradient glows + floating logo) on every screen.
+    child = DPScreenBackground(child: child);
     if (DPMotion.reduced(context)) return child;
     return SlideTransition(
       position: secondaryAnimation.drive(_driftOut),

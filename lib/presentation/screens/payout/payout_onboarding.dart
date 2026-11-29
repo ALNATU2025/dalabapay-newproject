@@ -94,7 +94,7 @@ class _PayoutOnboardingState extends State<PayoutOnboarding> {
   Widget build(BuildContext context) {
     final last = _i == _slides.length - 1;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

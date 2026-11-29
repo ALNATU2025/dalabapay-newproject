@@ -280,7 +280,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
         !_isValidating;
 
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

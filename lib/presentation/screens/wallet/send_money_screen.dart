@@ -163,7 +163,7 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
     );
 
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

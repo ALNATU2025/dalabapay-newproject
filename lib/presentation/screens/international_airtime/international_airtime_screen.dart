@@ -218,7 +218,7 @@ class _InternationalAirtimeScreenState
   Widget build(BuildContext context) {
     final c = _country;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [

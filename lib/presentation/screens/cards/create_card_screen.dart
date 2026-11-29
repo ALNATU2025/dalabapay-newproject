@@ -209,7 +209,7 @@ class _CreateCardScreenState extends State<CreateCardScreen> {
     final selectedQuick = _quick.contains(_usd.toInt()) && _usd == _usd.roundToDouble() ? usd(_usd.toInt()) : null;
     final q = _quote;
     return Scaffold(
-      backgroundColor: DP.bg,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
