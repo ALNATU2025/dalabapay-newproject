@@ -60,7 +60,8 @@ class _SplashScreenState extends State<SplashScreen>
     final results = await Future.wait([
       Session.instance.restore(),
       api.readFlag('onboarded'),
-      Future.delayed(_splashDuration),
+      // No splash screen on the website: go straight on.
+      if (!kIsWeb) Future.delayed(_splashDuration),
     ]);
     if (!mounted) return;
     final loggedIn = results[0] == true;
@@ -98,6 +99,14 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Website: no splash screen, just the logo loader while the saved
+    // session is checked (usually a blink).
+    if (kIsWeb) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: DPLogoLoader(size: 56)),
+      );
+    }
     return Scaffold(
       backgroundColor: DP.surface,
       body: LayoutBuilder(

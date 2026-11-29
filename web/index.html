@@ -21,36 +21,39 @@
   <link rel="manifest" href="manifest.json">
 
   <style>
-    /* Shown while the app loads; looks like the app's own splash screen. It
-       sits BEHIND the app (z-index -1), so it can never cover it, and it is
-       removed as soon as the app appears. */
+    /* Shown while the app loads: just the logo loader (no splash screen on
+       the web). It sits BEHIND the app (z-index -1), so it can never cover
+       it, and it is removed as soon as the app appears. */
     html, body { margin: 0; height: 100%; background: #ffffff; }
     #dp-loading {
       position: fixed; inset: 0; z-index: -1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 14px; pointer-events: none;
+      align-items: center; justify-content: center; pointer-events: none;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       transition: opacity .3s ease;
     }
-    #dp-loading img { width: 96px; height: 96px; object-fit: contain; }
-    #dp-loading .name { font-weight: 800; font-size: 40px; letter-spacing: -1px; color: #15368A; }
-    #dp-loading .name span { color: #079A68; }
-    #dp-loading .tag { font-size: 17px; color: #15368A; }
-    #dp-loading .dots { display: flex; gap: 8px; margin-top: 18px; }
-    #dp-loading .dots i { display: block; width: 10px; height: 10px; border-radius: 5px; background: #15368A; animation: dp-pulse 1.2s infinite ease-in-out; }
-    #dp-loading .dots i:nth-child(2) { width: 30px; background: #079A68; animation-delay: .15s; }
-    #dp-loading .dots i:nth-child(3) { background: #6FCF97; animation-delay: .3s; }
+    #dp-loading .ld { position: relative; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; }
+    #dp-loading .ring { position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 10deg, rgba(16,185,129,0), #10B981 55%, #2563EB 80%, rgba(37,99,235,0) 80.5%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+      animation: dp-spin 1.5s linear infinite; }
+    #dp-loading .mark { position: relative; width: 28px; height: 36px; }
+    #dp-loading .mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: dp-flow 1.5s ease-in-out infinite; }
+    #dp-loading .mark img:nth-child(2) { animation-delay: .24s; }
+    #dp-loading .mark img:nth-child(3) { animation-delay: .48s; }
     #dp-loading .slow { display: none; margin-top: 18px; font-size: 13px; color: #5B6B8C; text-align: center; padding: 0 24px; }
-    @keyframes dp-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { #dp-loading .dots i { animation: none; opacity: 1; } }
+    @keyframes dp-spin { to { transform: rotate(360deg); } }
+    @keyframes dp-flow { 0%, 45%, 100% { opacity: .35; transform: translateY(0); } 22% { opacity: 1; transform: translateY(2.5px); } }
+    @media (prefers-reduced-motion: reduce) { #dp-loading .ring, #dp-loading .mark img { animation: none; opacity: 1; } }
     noscript { font-family: system-ui, sans-serif; display: block; padding: 24px; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="dp-loading" role="status" aria-live="polite">
-    <img src="icons/Icon-192.png" alt="">
-    <div class="name">Dalaba<span>pay</span></div>
-    <div class="tag">Smart Life Fast Pay</div>
-    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="dp-loading" role="status" aria-label="Loading">
+    <div class="ld" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="mark"><img src="loader/logo_mark_top.png" alt=""><img src="loader/logo_mark_mid.png" alt=""><img src="loader/logo_mark_bot.png" alt=""></div>
+    </div>
     <div class="slow" id="dp-slow">Still loading… If this takes long, check your internet connection and refresh the page.</div>
   </div>
   <noscript>Dalabapay needs JavaScript. Please turn it on, or download the Dalabapay app.</noscript>

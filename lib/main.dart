@@ -1,6 +1,7 @@
 // lib/main.dart
 // Dalabapay app. Talks to the DalabaPay backend (newproject-backend); set
 // the server with --dart-define=API_URL=https://api.example.com
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -170,7 +171,8 @@ class DalabapayApp extends StatelessWidget {
   /// Every screen, by route name.
   static final Map<String, WidgetBuilder> routes = {
     '/': (_) => const SplashScreen(),
-    '/onboarding': (_) => const OnboardingScreen(),
+    // Onboarding is for the app only; the website shows its front page.
+    '/onboarding': (_) => kIsWeb ? const LandingScreen() : const OnboardingScreen(),
     '/landing': (_) => const LandingScreen(),
     '/login': (_) => const LoginScreen(),
     '/register': (_) => const RegisterScreen(),
