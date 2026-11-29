@@ -25,7 +25,7 @@ void main() {
     );
     expect(find.text('Kushe, Alusine!'), findsOneWidget);
     expect(find.text('Pay bills now'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.descendant(of: find.byType(Scaffold), matching: find.byType(Image)), findsOneWidget);
   });
 
   testWidgets('returns true for Pay bills now, false for close', (tester) async {

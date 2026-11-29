@@ -84,6 +84,6 @@ void main() {
     await snap(tester, 'photo_banners', () => Scaffold(backgroundColor: DP.bg, body: _gallery()), size: const Size(390, 844));
     expect(find.text('Never miss\nyour shows'), findsOneWidget);
     expect(find.text('Renew now'), findsOneWidget);
-    expect(find.byType(Image), findsNWidgets(5)); // 3 photos + 2 logos
+    expect(find.descendant(of: find.byType(Scaffold), matching: find.byType(Image)), findsNWidgets(5)); // 3 photos + 2 logos
   });
 }
