@@ -309,8 +309,8 @@ class _Hero extends StatelessWidget {
                   ? const LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
-                      stops: [0, 0.45, 1],
-                      colors: [Color(0xF7FFFFFF), Color(0xE6FFFFFF), Color(0x99FFFFFF)],
+                      stops: [0, 0.55, 1],
+                      colors: [Color(0xFCFFFFFF), Color(0xF0FFFFFF), Color(0x8CFFFFFF)],
                     )
                   : const LinearGradient(
                       begin: Alignment.topCenter,
