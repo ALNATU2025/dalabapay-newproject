@@ -51,7 +51,8 @@ Widget shell(Widget child, {bool dark = false}) {
         brightness: dark ? Brightness.dark : Brightness.light,
       ),
     ),
-    home: Scaffold(backgroundColor: DP.bg, body: child),
+    // Same as the app: the shared background behind a transparent page.
+    home: DPScreenBackground(child: Scaffold(backgroundColor: Colors.transparent, body: child)),
   );
 }
 

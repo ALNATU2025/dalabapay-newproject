@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dalabapay/core/format.dart';
 import 'package:dalabapay/presentation/widgets/transaction_widgets.dart';
+import 'package:dalabapay/presentation/widgets/wallet_stack_card.dart';
 import 'package:dalabapay/ui/ui.dart';
 
 import 'screenshot_helpers.dart';
@@ -124,17 +125,18 @@ Widget _home() {
               Text('Hello, Amaka!', style: DP.title),
               Text('Good morning', style: DP.caption),
               DPSpace.h16,
-              DPBalanceCard(
+              WalletStackCard(
+                neon: true,
                 balance: 124850.5,
                 earnings: 2310,
                 visible: true,
                 onToggleVisible: () {},
                 onEarnings: () {},
-                actions: [
-                  DPQuickAction(DPIcons.plus, 'Add Money', () {}),
-                  DPQuickAction(DPIcons.upRight, 'Send', () {}),
-                  DPQuickAction(DPIcons.receipt, 'Pay Bills', () {}),
-                  DPQuickAction(DPIcons.history, 'History', () {}),
+                onHistory: () {},
+                pills: [
+                  WalletPill('Add Money', const Color(0xFF10B981), () {}),
+                  WalletPill('Pay Bills', const Color(0xFF3B82F6), () {}),
+                  WalletPill('Send', const Color(0xFF8B5CF6), () {}),
                 ],
               ),
               DPSpace.h20,
@@ -239,17 +241,18 @@ Widget _homeSl() {
               Text('Hello, Fatmata!', style: DP.title),
               Text('Good morning', style: DP.caption),
               DPSpace.h16,
-              DPBalanceCard(
+              WalletStackCard(
+                neon: true,
                 balance: 1250.5,
                 earnings: 12,
                 visible: true,
                 onToggleVisible: () {},
                 onEarnings: () {},
-                actions: [
-                  DPQuickAction(DPIcons.plus, 'Add Money', () {}),
-                  DPQuickAction(DPIcons.upRight, 'Send', () {}),
-                  DPQuickAction(DPIcons.receipt, 'Pay Bills', () {}),
-                  DPQuickAction(DPIcons.history, 'History', () {}),
+                onHistory: () {},
+                pills: [
+                  WalletPill('Add Money', const Color(0xFF10B981), () {}),
+                  WalletPill('Pay Bills', const Color(0xFF3B82F6), () {}),
+                  WalletPill('Send', const Color(0xFF8B5CF6), () {}),
                 ],
               ),
               DPSpace.h20,
