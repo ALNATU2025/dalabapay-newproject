@@ -44,8 +44,79 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
   double? _tierDailyWas;
   double? _tierMaxWas;
   bool _limitsLoaded = false;
+  double _money = 0;
 
   bool get _canEdit => adminCan('users:write');
+
+  /// Delete this customer's account (e.g. they asked us to). Their details
+  /// are removed; transaction records stay as the law requires.
+  Future<void> _deleteAccount() async {
+    final u = widget.user;
+    final reason = TextEditingController();
+    final name = TextEditingController();
+    var force = false;
+    final ok = await showAdminSheet<bool>(
+      context,
+      title: 'Delete account',
+      builder: (ctx, setSheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DPBanner(
+            'This permanently removes ${u.name}\'s name, email, phone, photo, PIN and devices, and signs them out everywhere. '
+            'Their transaction history is kept (as "Deleted user") because the law requires it. This can\'t be undone.',
+            tone: DPTone.error,
+          ),
+          const SizedBox(height: 14),
+          const DPLabel('Reason'),
+          DPField(controller: reason, hint: 'e.g. Customer asked by email on 29 Nov', maxLines: 2),
+          const SizedBox(height: 10),
+          DPLabel('Type "${u.name}" to confirm'),
+          DPField(controller: name, hint: u.name),
+          if (_money > 0) ...[
+            const SizedBox(height: 10),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: force,
+              onChanged: (v) => setSheet(() => force = v ?? false),
+              title: Text('Delete even though money is still in this account', style: DP.bodyStrong),
+              subtitle: Text('Pay the customer out first if you can.', style: DP.caption),
+            ),
+          ],
+          const SizedBox(height: 14),
+          DPButton(
+            label: 'Delete account permanently',
+            background: DP.red,
+            onPressed: () async {
+              if (reason.text.trim().length < 3) {
+                dpSnack(ctx, 'Give a reason', error: true);
+                return;
+              }
+              if (name.text.trim().toLowerCase() != u.name.trim().toLowerCase()) {
+                dpSnack(ctx, 'Type the full name exactly', error: true);
+                return;
+              }
+              try {
+                await api.delete('/api/admin/users/${u.id}', {
+                  'reason': reason.text.trim(),
+                  'confirmName': name.text.trim(),
+                  if (force) 'force': true,
+                });
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              } catch (e) {
+                if (ctx.mounted) dpSnack(ctx, errorMessage(e), error: true);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+    reason.dispose();
+    name.dispose();
+    if (ok == true && mounted) {
+      dpSnack(context, 'Account deleted', success: true);
+      Navigator.of(context).pop(true);
+    }
+  }
 
   @override
   void initState() {
@@ -62,6 +133,7 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
         _pinSet = j['pinSet'] == true;
         _lockedUntil = j['pinLockedUntil'] == null ? null : parseDate(j['pinLockedUntil']);
         _balance.text = toDouble(j['balance']).toStringAsFixed(2);
+        _money = toDouble(j['balance']) + toDouble(j['commissionBalance']);
         _cableRate = j['cableCommission'] == null ? null : toDouble(j['cableCommission']);
         if (j['cableCommissionDefault'] != null) _cableDefault = toDouble(j['cableCommissionDefault']);
         _cable.text = _cableRate == null ? '' : _pct(_cableRate!);
@@ -477,6 +549,24 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
               ],
             ),
           ),
+          if (adminCan('users:delete') && widget.user.role == 'user') ...[
+            const SizedBox(height: 22),
+            const DPSectionHeader('Danger zone'),
+            DPCard(
+              padding: const EdgeInsets.all(16),
+              borderColor: DP.red.withValues(alpha: 0.4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Delete this account', style: DP.bodyStrong),
+                  const SizedBox(height: 4),
+                  Text('For example when the customer asks for their account to be deleted.', style: DP.caption),
+                  const SizedBox(height: 12),
+                  DPOutlineButton(label: 'Delete account', icon: Icons.delete_forever_rounded, color: DP.red, onPressed: _deleteAccount),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
       bottom: DPBottomAction(

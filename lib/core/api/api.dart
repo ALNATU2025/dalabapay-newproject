@@ -186,8 +186,9 @@ class Api {
       () => _client.put(_uri(path),
           headers: _headers, body: jsonEncode(body ?? const {})));
 
-  Future<dynamic> delete(String path) =>
-      _send(() => _client.delete(_uri(path), headers: _headers));
+  Future<dynamic> delete(String path, [Map<String, dynamic>? body]) => _send(() => body == null
+      ? _client.delete(_uri(path), headers: _headers)
+      : _client.delete(_uri(path), headers: _headers, body: jsonEncode(body)));
 
   /// Wakes the server (Render sleeps when idle). Never throws.
   Future<void> warmUp() async {

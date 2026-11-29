@@ -26,6 +26,9 @@ class _AdminControlPageState extends State<AdminControlPage> {
   List<AdminUser> _admins = [];
   List<AdminUser> _users = [];
   int _regularCount = 0;
+  // Permission catalogue and each staff member's current permissions.
+  List<Map<String, dynamic>> _catalog = [];
+  final Map<String, Map<String, dynamic>> _adminJson = {};
   bool _loading = true;
   Object? _error;
   Timer? _debounce;
@@ -50,6 +53,10 @@ class _AdminControlPageState extends State<AdminControlPage> {
       if (!mounted) return;
       setState(() {
         _admins = asList(r['admins']).map(AdminUser.fromJson).toList();
+        _catalog = asList(r['permissions']).map(asMap).toList();
+        _adminJson
+          ..clear()
+          ..addEntries(asList(r['admins']).map(asMap).map((j) => MapEntry(str(j['id']), j)));
         _regularCount = toInt(r['regularUsers']);
         _users = itemsOf(u).map(AdminUser.fromJson).toList();
         _loading = false;
@@ -84,6 +91,73 @@ class _AdminControlPageState extends State<AdminControlPage> {
   }
 
   static const _roles = ['admin', 'finance', 'support', 'super'];
+
+  /// Hand-pick exactly what this staff member can do.
+  Future<void> _editPermissions(AdminUser u) async {
+    final j = _adminJson[u.id] ?? const <String, dynamic>{};
+    final picked = asList(j['permissions']).map((e) => '$e').toSet();
+    var custom = j['customPermissions'] == true;
+    final changed = await showAdminSheet<bool>(
+      context,
+      title: 'Permissions · ${u.name}',
+      builder: (ctx, setSheet) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DPBanner(
+            custom
+                ? 'Hand-picked permissions. They replace the ${roleLabel(u.role)} defaults.'
+                : 'Using the ${roleLabel(u.role)} defaults. Tick or untick to hand-pick.',
+            tone: DPTone.info,
+          ),
+          const SizedBox(height: 8),
+          for (final p in _catalog)
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: picked.contains(p['id']),
+              onChanged: p['superOnly'] == true
+                  ? null
+                  : (v) => setSheet(() {
+                        custom = true;
+                        v == true ? picked.add(str(p['id'])) : picked.remove(p['id']);
+                      }),
+              title: Text(str(p['label']), style: DP.body),
+              subtitle: p['superOnly'] == true ? Text('Super Admin only', style: DP.caption) : null,
+            ),
+          const SizedBox(height: 12),
+          DPButton(
+            label: 'Save permissions',
+            onPressed: () async {
+              try {
+                await api.patch('/api/admin/roles/${u.id}/permissions', {'permissions': picked.toList()});
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              } catch (e) {
+                if (ctx.mounted) dpSnack(ctx, errorMessage(e), error: true);
+              }
+            },
+          ),
+          if (custom) ...[
+            const SizedBox(height: 8),
+            DPOutlineButton(
+              label: 'Use ${roleLabel(u.role)} defaults',
+              onPressed: () async {
+                try {
+                  await api.patch('/api/admin/roles/${u.id}/permissions', {'permissions': null});
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } catch (e) {
+                  if (ctx.mounted) dpSnack(ctx, errorMessage(e), error: true);
+                }
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+    if (changed == true && mounted) {
+      dpSnack(context, 'Permissions updated for ${u.name}', success: true);
+      _load();
+    }
+  }
 
   static const _roleInfo = {
     'super': 'Full access to everything, including roles',
@@ -143,6 +217,17 @@ class _AdminControlPageState extends State<AdminControlPage> {
             label: u.isAdmin ? 'Save Role' : 'Make ${roleLabel(role)}',
             onPressed: isMe || role == u.role ? null : () => _setRole(u, role, ctx),
           ),
+          if (u.isAdmin && !isMe && u.role != 'super') ...[
+            const SizedBox(height: 10),
+            DPOutlineButton(
+              label: _adminJson[u.id]?['customPermissions'] == true ? 'Permissions (hand-picked)' : 'Choose permissions',
+              icon: Icons.tune_rounded,
+              onPressed: () {
+                Navigator.pop(ctx);
+                _editPermissions(u);
+              },
+            ),
+          ],
           if (u.isAdmin && !isMe) ...[
             const SizedBox(height: 10),
             DPOutlineButton(
