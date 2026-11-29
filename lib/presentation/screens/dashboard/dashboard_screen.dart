@@ -42,15 +42,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ThemeController.instance.accountDefault(dark: _sl);
     });
-    // Sierra Leone: the "Kushe!" welcome pop-up, once after logging in.
+    // Welcome pop-up, once after logging in ("Kushe!" for Sierra Leone,
+    // "Hello!" with airtime, data, cable TV and electricity for Nigeria).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || !_sl || !Session.instance.welcomePending) return;
+      if (!mounted || !Session.instance.welcomePending) return;
       Session.instance.welcomePending = false;
       await Future.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;
-      final go = await showSlWelcome(context, firstName: Session.instance.user?.firstName ?? '');
+      final go = await showSlWelcome(context, firstName: Session.instance.user?.firstName ?? '', nigeria: !_sl);
       if (go == true && mounted) {
-        _showServiceGroup('Pay Bill', 'EDSA, airtime, data and international airtime', _billGroup);
+        _showServiceGroup(
+          'Pay Bill',
+          _sl ? 'EDSA, airtime, data and international airtime' : 'Airtime, data, cable TV and electricity',
+          _billGroup,
+        );
       }
     });
   }

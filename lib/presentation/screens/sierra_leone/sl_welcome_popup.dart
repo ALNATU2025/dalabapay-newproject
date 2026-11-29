@@ -1,7 +1,9 @@
 // lib/presentation/screens/sierra_leone/sl_welcome_popup.dart
-// The "Kushe!" welcome pop-up Sierra Leone customers see once after logging
-// in: a photo, the greeting, "Pay bills and earn rewards instantly", and a
-// button straight to bills. Returns true when "Pay bills now" is tapped.
+// The welcome pop-up customers see once after logging in: a photo, the
+// greeting, a line about paying bills, the main services and a button
+// straight to bills. Sierra Leone: "Kushe!" in gold over the Afrimoney
+// photo. Nigeria: "Welcome" in mint over the lady on a call, with airtime,
+// data, cable TV and electricity. Returns true when "Pay bills now" is tapped.
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -12,14 +14,14 @@ const _gold = Color(0xFFF5C451);
 const _goldDeep = Color(0xFFE09A1E);
 const _ink = Color(0xFF071A33);
 
-Future<bool?> showSlWelcome(BuildContext context, {String firstName = ''}) {
+Future<bool?> showSlWelcome(BuildContext context, {String firstName = '', bool nigeria = false}) {
   return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: Colors.black.withValues(alpha: 0.55),
     transitionDuration: const Duration(milliseconds: 420),
-    pageBuilder: (_, __, ___) => SlWelcomePopup(firstName: firstName),
+    pageBuilder: (_, __, ___) => SlWelcomePopup(firstName: firstName, nigeria: nigeria),
     transitionBuilder: (_, anim, __, child) {
       final curve = CurvedAnimation(parent: anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
       return BackdropFilter(
@@ -35,7 +37,15 @@ Future<bool?> showSlWelcome(BuildContext context, {String firstName = ''}) {
 
 class SlWelcomePopup extends StatelessWidget {
   final String firstName;
-  const SlWelcomePopup({super.key, this.firstName = ''});
+
+  /// Nigeria version (photo, greeting, colours and services).
+  final bool nigeria;
+  const SlWelcomePopup({super.key, this.firstName = '', this.nigeria = false});
+
+  Color get _accent => nigeria ? const Color(0xFF6EE7B7) : _gold;
+  Color get _accentDeep => nigeria ? const Color(0xFF10B981) : _goldDeep;
+  List<Color> get _cta => nigeria ? const [Color(0xFF10B981), Color(0xFF2563EB)] : const [_gold, _goldDeep];
+  Color get _ctaText => nigeria ? Colors.white : _ink;
 
   @override
   Widget build(BuildContext context) {
@@ -105,9 +115,9 @@ class SlWelcomePopup extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'assets/images/sl_welcome.jpg',
+            nigeria ? 'assets/images/banner_call.jpg' : 'assets/images/sl_welcome.jpg',
             fit: BoxFit.cover,
-            alignment: const Alignment(0, -0.3),
+            alignment: nigeria ? const Alignment(0, -0.55) : const Alignment(0, -0.3),
             errorBuilder: (_, __, ___) => Container(color: DP.navyDeep),
           ),
           // Soft fade so the text reads on any part of the photo.
@@ -131,12 +141,12 @@ class SlWelcomePopup extends StatelessWidget {
                 color: Colors.white.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(30),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DPFlag('SL', width: 18),
-                  SizedBox(width: 6),
-                  Text('Dalabapay', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.2)),
+                  DPFlag(nigeria ? 'NG' : 'SL', width: 18),
+                  const SizedBox(width: 6),
+                  const Text('Dalabapay', style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.2)),
                 ],
               ),
             ),
@@ -151,33 +161,39 @@ class SlWelcomePopup extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [_gold, _goldDeep]),
+                    gradient: LinearGradient(colors: [_accent, _accentDeep]),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
-                    'WELCOME',
-                    style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 10.5, letterSpacing: 1.6),
+                  child: Text(
+                    nigeria ? 'WELCOME BACK' : 'WELCOME',
+                    style: const TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 10.5, letterSpacing: 1.6),
                   ),
                 ),
                 const SizedBox(height: 6),
                 ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Color(0xFFFFE6A8)]).createShader(r),
+                  shaderCallback: (r) => LinearGradient(colors: [Colors.white, nigeria ? const Color(0xFFBFF5DE) : const Color(0xFFFFE6A8)]).createShader(r),
                   child: Text(
-                    name.isEmpty ? 'Kushe!' : 'Kushe, $name!',
+                    nigeria ? (name.isEmpty ? 'Hello!' : 'Hello, $name!') : (name.isEmpty ? 'Kushe!' : 'Kushe, $name!'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontSize: 40, height: 1.05, fontWeight: FontWeight.w900, letterSpacing: -0.5),
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text.rich(
+                Text.rich(
                   TextSpan(
-                    style: TextStyle(color: Colors.white, fontSize: 18, height: 1.3, fontWeight: FontWeight.w700),
-                    children: [
-                      TextSpan(text: 'Pay bills and earn '),
-                      TextSpan(text: 'rewards', style: TextStyle(color: _gold)),
-                      TextSpan(text: ' instantly.'),
-                    ],
+                    style: const TextStyle(color: Colors.white, fontSize: 18, height: 1.3, fontWeight: FontWeight.w700),
+                    children: nigeria
+                        ? [
+                            const TextSpan(text: 'Airtime, data, TV & light — paid in '),
+                            TextSpan(text: 'seconds', style: TextStyle(color: _accent)),
+                            const TextSpan(text: '.'),
+                          ]
+                        : [
+                            const TextSpan(text: 'Pay bills and earn '),
+                            TextSpan(text: 'rewards', style: TextStyle(color: _accent)),
+                            const TextSpan(text: ' instantly.'),
+                          ],
                   ),
                 ),
               ],
@@ -200,7 +216,7 @@ class SlWelcomePopup extends StatelessWidget {
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
                 ),
-                child: Icon(icon, color: _gold, size: 20),
+                child: Icon(icon, color: _accent, size: 20),
               ),
               const SizedBox(height: 6),
               Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontSize: 11.5, fontWeight: FontWeight.w600)),
@@ -221,12 +237,19 @@ class SlWelcomePopup extends StatelessWidget {
       child: Column(
         children: [
           Row(
-            children: [
-              service(DPIcons.bolt, 'EDSA'),
-              service(DPIcons.phone, 'Airtime'),
-              service(DPIcons.wifi, 'Data'),
-              service(DPIcons.tv, 'TV'),
-            ],
+            children: nigeria
+                ? [
+                    service(DPIcons.phone, 'Airtime'),
+                    service(DPIcons.wifi, 'Data'),
+                    service(DPIcons.tv, 'Cable TV'),
+                    service(DPIcons.bolt, 'Electricity'),
+                  ]
+                : [
+                    service(DPIcons.bolt, 'EDSA'),
+                    service(DPIcons.phone, 'Airtime'),
+                    service(DPIcons.wifi, 'Data'),
+                    service(DPIcons.tv, 'TV'),
+                  ],
           ),
           const SizedBox(height: 16),
           GestureDetector(
@@ -236,16 +259,16 @@ class SlWelcomePopup extends StatelessWidget {
               height: 52,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [_gold, _goldDeep]),
+                gradient: LinearGradient(colors: _cta),
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: _goldDeep.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8))],
+                boxShadow: [BoxShadow(color: _cta.first.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8))],
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Pay bills now', style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900)),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, color: _ink, size: 20),
+                  Text('Pay bills now', style: TextStyle(color: _ctaText, fontSize: 16, fontWeight: FontWeight.w900)),
+                  const SizedBox(width: 8),
+                  Icon(Icons.arrow_forward_rounded, color: _ctaText, size: 20),
                 ],
               ),
             ),

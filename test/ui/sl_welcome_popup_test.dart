@@ -50,4 +50,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isFalse);
   });
+
+  testWidgets('Nigeria welcome pop-up', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (c) {
+      precacheImage(const AssetImage('assets/images/banner_call.jpg'), c);
+      return const SizedBox();
+    })));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    await snap(
+      tester,
+      'ng_welcome_popup',
+      () => const ColoredBox(color: Color(0xFF334155), child: SlWelcomePopup(firstName: 'Amaka', nigeria: true)),
+      size: const Size(390, 844),
+    );
+    expect(find.text('Hello, Amaka!'), findsOneWidget);
+    for (final s in ['Airtime', 'Data', 'Cable TV', 'Electricity']) {
+      expect(find.text(s), findsOneWidget);
+    }
+  });
 }
