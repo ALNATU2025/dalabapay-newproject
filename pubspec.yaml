@@ -2,7 +2,7 @@ name: dalabapay
 description: Dalabapay — bills, wallet and commission app (talks to newproject-backend).
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 1.5.0+7
 
 environment:
   sdk: ">=3.7.0 <4.0.0"
