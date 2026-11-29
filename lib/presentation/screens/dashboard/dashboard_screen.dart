@@ -430,7 +430,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
         child: WalletStackCard(
-          neon: DP.isDark,
+          neon: true, // same E2 card in light and dark mode
           balance: user?.balance ?? 0,
           earnings: user?.commissionBalance ?? 0,
           visible: _isBalanceVisible,

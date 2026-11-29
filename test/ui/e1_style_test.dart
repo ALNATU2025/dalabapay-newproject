@@ -23,6 +23,7 @@ void main() {
           padding: const EdgeInsets.fromLTRB(18, 40, 18, 18),
           children: [
             WalletStackCard(
+              neon: true,
               balance: 1250.50,
               earnings: 12.40,
               visible: true,
