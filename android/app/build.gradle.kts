@@ -31,9 +31,9 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.dalabapay.newproject"
+        applicationId = "com.dalabapay.official" // must match the Google Play listing
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36 // Google Play requires API 36 (since 31 Aug 2026)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
