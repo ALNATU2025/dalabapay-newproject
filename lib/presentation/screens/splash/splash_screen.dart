@@ -90,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 500),
         pageBuilder: (_, __, ___) =>
-            onboarded ? const LoginScreen() : const OnboardingScreen(),
+            onboarded ? const LoginScreen() : const DPScreenBackground(child: OnboardingScreen()),
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
@@ -107,116 +107,181 @@ class _SplashScreenState extends State<SplashScreen>
         body: Center(child: DPLogoLoader(size: 56)),
       );
     }
+    // App: a short brand intro on a deep aurora. The three chevrons drop
+    // in one by one, the name types itself in, then the mark keeps flowing
+    // (it is the loader) while the session is checked.
     return Scaffold(
-      backgroundColor: DP.surface,
-      body: LayoutBuilder(
-        builder: (context, c) {
-          final w = c.maxWidth;
-          final h = c.maxHeight;
-          // Scale everything from the smaller side so the logo, name and
-          // tagline always fit — small phones, tall phones, tablets, web.
-          final unit = math.min(w, h * 0.6);
-          final logo = (unit * 0.28).clamp(64.0, 140.0);
-          final title = (unit * 0.11).clamp(28.0, 52.0);
-          final tagline = (unit * 0.045).clamp(14.0, 20.0);
-          // Waves never take more than a slice of the screen, so they can't
-          // cover the logo on short screens.
-          final topWave = math.min(h * 0.18, 160.0);
-          final bottomWave = math.min(h * 0.24, 220.0);
-
-          return Stack(
-            children: [
-              Positioned(
-                top: 0,
-                right: 0,
-                width: w * 0.75,
-                child: DPWaves(top: true, height: topWave),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: DPWaves(height: bottomWave),
-              ),
-              Positioned.fill(
-                top: topWave * 0.6,
-                bottom: bottomWave * 0.8,
-                child: SafeArea(
-                  bottom: false,
-                  child: Center(
-                    child: SingleChildScrollView(
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: FadeTransition(
-                        opacity: _fade,
-                        child: ScaleTransition(
-                          scale: _scale,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: DP.green.withValues(alpha: 0.18),
-                                      blurRadius: logo * 0.6,
-                                      spreadRadius: logo * 0.05,
-                                    ),
-                                  ],
-                                ),
-                                // The mark itself is the loader: its chevrons flow downward.
-                                child: DPLogoLoader(size: logo / 0.9, ring: false, semanticLabel: 'Dalabapay is loading'),
-                              ),
-                              SizedBox(height: logo * 0.18),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text.rich(
-                                  TextSpan(
-                                    children: [
-                                      TextSpan(
-                                        text: 'Dalaba',
-                                        style: TextStyle(color: DP.navyInk),
-                                      ),
-                                      TextSpan(
-                                        text: 'pay',
-                                        style: TextStyle(color: DP.green),
-                                      ),
-                                    ],
-                                  ),
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: title,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -1,
-                                    height: 1.15,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'Smart Life Fast Pay',
-                                  maxLines: 1,
-                                  style: DP.body.copyWith(
-                                    color: DP.navyInk,
-                                    fontSize: tagline,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
+      backgroundColor: const Color(0xFF03060F),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: E2Backdrop()),
+          LayoutBuilder(
+            builder: (context, c) {
+              final unit = math.min(c.maxWidth, c.maxHeight * 0.6);
+              final logo = (unit * 0.30).clamp(72.0, 150.0);
+              final title = (unit * 0.115).clamp(30.0, 54.0);
+              return AnimatedBuilder(
+                animation: _mainController,
+                builder: (context, _) {
+                  final t = _mainController.value;
+                  return SafeArea(
+                    child: Column(
+                      children: [
+                        const Spacer(flex: 5),
+                        FadeTransition(
+                          opacity: _fade,
+                          child: ScaleTransition(scale: _scale, child: _mark(t, logo)),
+                        ),
+                        SizedBox(height: logo * 0.22),
+                        _name(t, title),
+                        const SizedBox(height: 10),
+                        Opacity(
+                          opacity: _iv(t, 0.62, 0.82),
+                          child: Transform.translate(
+                            offset: Offset(0, 10 * (1 - _iv(t, 0.62, 0.82))),
+                            child: Text(
+                              'Smart Life  ·  Fast Pay',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 15, letterSpacing: 2, fontWeight: FontWeight.w500),
+                            ),
                           ),
                         ),
-                      ),
+                        const Spacer(flex: 6),
+                        Opacity(
+                          opacity: _iv(t, 0.5, 0.75),
+                          child: Column(children: [
+                            Container(
+                              width: 140,
+                              height: 4,
+                              alignment: Alignment.centerLeft,
+                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(2)),
+                              child: FractionallySizedBox(
+                                widthFactor: Curves.easeInOut.transform(t),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF38BDF8)]),
+                                    boxShadow: [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.6), blurRadius: 8)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.verified_user_rounded, size: 14, color: Colors.white.withValues(alpha: 0.55)),
+                              const SizedBox(width: 6),
+                              Text('Secure payments  ·  Nigeria & Sierra Leone',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
+                            ]),
+                          ]),
+                        ),
+                        const SizedBox(height: 22),
+                      ],
                     ),
-                  ),
-                ),
-              ),
+                  );
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 0 → 1 between [a] and [b] of the intro.
+  static double _iv(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+  static const _layers = [
+    'assets/images/logo_mark_top.png',
+    'assets/images/logo_mark_mid.png',
+    'assets/images/logo_mark_bot.png',
+  ];
+
+  Widget _mark(double t, double logo) {
+    final size = logo / 0.9; // DPLogoLoader(ring: false) draws the mark at 90%
+    final markH = logo;
+    final markW = markH * 404 / 512;
+    // Two rings ripple out once the mark has landed.
+    Widget ring(double start) {
+      final r = _iv(t, start, start + 0.4);
+      return Opacity(
+        opacity: (1 - r) * (r > 0 ? 0.6 : 0),
+        child: Container(
+          width: size * (0.9 + r * 0.9),
+          height: size * (0.9 + r * 0.9),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF34D399), width: 2)),
+        ),
+      );
+    }
+
+    final landed = t > 0.56;
+    return SizedBox(
+      width: size * 1.9,
+      height: size * 1.9,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+              BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.35 * _iv(t, 0.2, 0.6)), blurRadius: logo, spreadRadius: logo * 0.1),
+            ]),
+          ),
+          ring(0.45),
+          ring(0.6),
+          if (landed)
+            DPLogoLoader(size: size, ring: false, semanticLabel: 'Dalabapay is loading')
+          else
+            SizedBox(
+              width: markW,
+              height: markH,
+              child: Stack(children: [
+                for (var i = 0; i < 3; i++)
+                  Builder(builder: (_) {
+                    final e = _iv(t, 0.06 + i * 0.1, 0.36 + i * 0.1);
+                    final y = Curves.elasticOut.transform(e);
+                    return Opacity(
+                      opacity: e.clamp(0.0, 1.0) > 0 ? math.min(1, e * 3) : 0,
+                      child: Transform.translate(
+                        offset: Offset(0, -markH * 0.6 * (1 - y)),
+                        child: Image.asset(_layers[i], width: markW, height: markH, fit: BoxFit.contain, gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) => const SizedBox()),
+                      ),
+                    );
+                  }),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _name(double t, double size) {
+    const word = 'Dalabapay';
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Semantics(
+        label: 'Dalabapay',
+        child: ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < word.length; i++)
+                Builder(builder: (_) {
+                  final e = _iv(t, 0.34 + i * 0.03, 0.54 + i * 0.03);
+                  final pay = i >= 6;
+                  final color = pay ? Color.lerp(const Color(0xFF34D399), const Color(0xFF38BDF8), (i - 6) / 2)! : Colors.white;
+                  return Opacity(
+                    opacity: e,
+                    child: Transform.translate(
+                      offset: Offset(0, 18 * (1 - Curves.easeOutBack.transform(e))),
+                      child: Text(word[i], style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1)),
+                    ),
+                  );
+                }),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }

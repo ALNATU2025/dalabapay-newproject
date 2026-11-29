@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'dp_logo.dart';
 import 'dp_logo_loader.dart';
+import 'dp_pin.dart';
 import 'dp_lottie.dart';
 import 'dp_motion.dart';
 import 'dp_style.dart';
@@ -1881,72 +1882,6 @@ class DPAvatar extends StatelessWidget {
 // PIN / OTP
 // ════════════════════════════════════════════════════════════
 
-/// Read-only row of PIN boxes showing how many digits are entered.
-class DPPinDots extends StatelessWidget {
-  final int length;
-  final int filled;
-  final bool error;
-  final bool obscure;
-  final String? value;
-  const DPPinDots({
-    super.key,
-    required this.length,
-    required this.filled,
-    this.error = false,
-    this.obscure = true,
-    this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final boxes = <Widget>[];
-    for (var i = 0; i < length; i++) {
-      final isFilled = i < filled;
-      final isNext = i == filled;
-      if (i > 0) boxes.add(const SizedBox(width: 10));
-      boxes.add(
-        Expanded(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            height: 58,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: DP.surface,
-              borderRadius: BorderRadius.circular(DP.rMd),
-              border: Border.all(
-                color: error
-                    ? DP.red
-                    : (isNext ? DP.green : DP.border),
-                width: isNext || error ? 1.5 : 1,
-              ),
-            ),
-            child: isFilled
-                ? (obscure || value == null || i >= value!.length
-                    ? Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: DP.ink,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    : Text(
-                        value![i],
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w500,
-                          color: DP.ink,
-                        ),
-                      ))
-                : null,
-          ),
-        ),
-      );
-    }
-    return Row(children: boxes);
-  }
-}
-
 /// PIN / OTP entry: boxes drawn over an invisible text field so the system
 /// keyboard (and SMS/email autofill) keeps working. Uses the caller's
 /// controller so existing verification logic is untouched.
@@ -2011,6 +1946,7 @@ class _DPCodeInputState extends State<DPCodeInput> {
       child: Stack(
         children: [
           DPPinDots(
+            boxed: true,
             length: widget.length,
             filled: text.length.clamp(0, widget.length),
             error: widget.error,
@@ -2045,87 +1981,6 @@ class _DPCodeInputState extends State<DPCodeInput> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// On-screen numeric keypad for PIN screens.
-class DPKeypad extends StatelessWidget {
-  final ValueChanged<String> onDigit;
-  final VoidCallback onBackspace;
-  final Widget? leftAction;
-  const DPKeypad({
-    super.key,
-    required this.onDigit,
-    required this.onBackspace,
-    this.leftAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    Widget key(String d) => Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Material(
-              color: DP.surface,
-              borderRadius: BorderRadius.circular(DP.rLg),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(DP.rLg),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onDigit(d);
-                },
-                child: SizedBox(
-                  height: 58,
-                  child: Center(
-                    child: Text(
-                      d,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w400,
-                        color: DP.ink,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-    Widget row(List<String> ds) => Row(children: ds.map(key).toList());
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        row(['1', '2', '3']),
-        row(['4', '5', '6']),
-        row(['7', '8', '9']),
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 70,
-                child: Center(child: leftAction ?? const SizedBox()),
-              ),
-            ),
-            key('0'),
-            Expanded(
-              child: SizedBox(
-                height: 70,
-                child: Center(
-                  child: IconButton(
-                    onPressed: onBackspace,
-                    icon: Icon(
-                      Icons.backspace_outlined,
-                      color: DP.ink,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }

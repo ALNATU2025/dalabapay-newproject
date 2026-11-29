@@ -165,7 +165,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
                 onDigit: _onPinDigitPressed,
                 onBackspace: _onBackspacePressed,
               ),
-              if (_saving) const LinearProgressIndicator(color: DP.green),
+              if (_saving) const Center(child: DPLogoLoader(size: 30, ring: false)),
               const SizedBox(height: 8),
               const DPBanner(
                 'Never share your PIN. Dalabapay staff will never ask for it.',

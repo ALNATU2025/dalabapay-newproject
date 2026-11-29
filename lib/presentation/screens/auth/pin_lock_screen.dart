@@ -30,44 +30,22 @@ class _PinLockScreenState extends State<PinLockScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DPAvatar(name: user?.fullName ?? '', size: 56),
-              const SizedBox(height: 18),
-              Text(
-                'Welcome back, ${user?.firstName ?? 'there'}.',
-                style: DP.display,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Enter your 6-digit PIN to unlock.',
-                style: DP.body.copyWith(color: DP.muted),
-              ),
-              const SizedBox(height: 20),
-              DPPinDots(length: 6, filled: pin.length, error: error.isNotEmpty),
-              if (error.isNotEmpty)
-                DPHelper(error, color: DP.red, icon: DPIcons.alert),
-              if (checking) const LinearProgressIndicator(color: DP.green),
-              const SizedBox(height: 20),
-              DPKeypad(onDigit: addDigit, onBackspace: removeDigit),
-              const SizedBox(height: 12),
-              Center(
-                child: DPTextLink(
-                  label: 'Log out',
-                  color: DP.muted,
-                  onTap: logOut,
-                ),
-              ),
-            ],
-          ),
+        backgroundColor: Colors.transparent,
+        body: DPPinLayout(
+          name: user?.fullName ?? '',
+          photo: user?.avatarBytes,
+          title: user?.firstName ?? 'there',
+          subtitle: 'Enter your 6-digit PIN to unlock',
+          filled: pin.length,
+          error: error,
+          checking: checking,
+          onDigit: addDigit,
+          onBackspace: removeDigit,
+          footer: [
+            DPTextLink(label: 'Log out', color: DP.muted, onTap: logOut),
+          ],
         ),
       ),
-    ),
     );
   }
 }

@@ -205,113 +205,24 @@ class _QuickLoginScreenState extends State<QuickLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final photo = _photo;
     return Scaffold(
-      backgroundColor: DP.bg,
-      body: Column(
-        children: [
-          // Brand header with the photo overlapping it.
-          Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.bottomCenter,
-            children: [
-              Container(
-                width: double.infinity,
-                height: 210,
-                decoration: const BoxDecoration(
-                  gradient: DP.navyGradient,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: Column(
-                      children: [
-                        const DPAppear(child: DPWordmark(height: 32, light: true)),
-                        const SizedBox(height: 10),
-                        Text(
-                          widget.notice ?? 'Secure sign-in',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -52,
-                child: DPAppear(
-                  scaleFrom: 0.8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: DP.bg,
-                      boxShadow: DP.shadowMd,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [DP.green, DP.navyIcon]),
-                      ),
-                      child: ClipOval(
-                        child: SizedBox(
-                          width: 98,
-                          height: 98,
-                          child: DPAvatar(name: _fullName, bytes: photo, size: 98),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 62),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: Column(
-                children: [
-                  DPAppear(
-                    delay: const Duration(milliseconds: 120),
-                    child: Text('Welcome back, $_name', textAlign: TextAlign.center, style: DP.title.copyWith(fontSize: 22)),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _bioReady ? 'Use your fingerprint or enter your PIN' : 'Enter your 6-digit PIN to continue',
-                    textAlign: TextAlign.center,
-                    style: DP.body.copyWith(color: DP.muted),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 22),
-                    child: DPPinDots(length: 6, filled: _pin.length, error: _error.isNotEmpty),
-                  ),
-                  if (_error.isNotEmpty) DPHelper(_error, color: DP.red, icon: DPIcons.alert),
-                  SizedBox(height: 4, child: _checking ? const LinearProgressIndicator(color: DP.green) : null),
-                  const SizedBox(height: 12),
-                  DPKeypad(
-                    onDigit: _digit,
-                    onBackspace: _back,
-                    leftAction: _bioReady
-                        ? IconButton(
-                            tooltip: 'Use fingerprint',
-                            iconSize: 34,
-                            icon: const Icon(Icons.fingerprint_rounded, color: DP.green),
-                            onPressed: _biometric,
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: 8),
-                  DPTextLink(label: 'Not $_name? Log in with password', color: DP.muted, onTap: _usePassword),
-                  const SizedBox(height: 4),
-                  DPTextLink(label: 'Forgot PIN?', color: DP.muted, onTap: () => Navigator.pushNamed(context, '/forgot-password')),
-                ],
-              ),
-            ),
-          ),
+      backgroundColor: Colors.transparent,
+      body: DPPinLayout(
+        name: _fullName,
+        photo: _photo,
+        title: _name,
+        subtitle: _bioReady ? 'Touch the fingerprint or enter your PIN' : 'Enter your 6-digit PIN to continue',
+        notice: widget.notice,
+        filled: _pin.length,
+        error: _error,
+        checking: _checking,
+        onDigit: _digit,
+        onBackspace: _back,
+        onBiometric: _bioReady ? _biometric : null,
+        footer: [
+          DPTextLink(label: 'Forgot PIN?', color: DP.green, onTap: () => Navigator.pushNamed(context, '/forgot-password')),
+          const SizedBox(height: 2),
+          DPTextLink(label: 'Not $_name? Log in with password', color: DP.muted, onTap: _usePassword),
         ],
       ),
     );
