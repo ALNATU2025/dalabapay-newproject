@@ -36,6 +36,14 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
   bool _cableLoaded = false;
   bool _saving = false;
   bool _pinBusy = false;
+  // Account level and this user's own limits (blank = the tier's).
+  int _tier = 1;
+  int _tierLoaded = 0;
+  final _tierDaily = TextEditingController();
+  final _tierMax = TextEditingController();
+  double? _tierDailyWas;
+  double? _tierMaxWas;
+  bool _limitsLoaded = false;
 
   bool get _canEdit => adminCan('users:write');
 
@@ -58,6 +66,13 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
         if (j['cableCommissionDefault'] != null) _cableDefault = toDouble(j['cableCommissionDefault']);
         _cable.text = _cableRate == null ? '' : _pct(_cableRate!);
         _cableLoaded = true;
+        _tier = toInt(j['tier']) == 0 ? 1 : toInt(j['tier']);
+        _tierLoaded = _tier;
+        _tierDailyWas = j['tierDaily'] == null ? null : toDouble(j['tierDaily']);
+        _tierMaxWas = j['tierMaxBalance'] == null ? null : toDouble(j['tierMaxBalance']);
+        _tierDaily.text = _tierDailyWas == null ? '' : _pct(_tierDailyWas!);
+        _tierMax.text = _tierMaxWas == null ? '' : _pct(_tierMaxWas!);
+        _limitsLoaded = true;
       });
     } catch (_) {}
   }
@@ -88,7 +103,7 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
 
   @override
   void dispose() {
-    for (final c in [_name, _email, _phone, _balance, _cable]) {
+    for (final c in [_name, _email, _phone, _balance, _cable, _tierDaily, _tierMax]) {
       c.dispose();
     }
     super.dispose();
@@ -107,8 +122,18 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
       dpSnack(context, 'Cable TV commission must be between 0% and 10%', error: true);
       return;
     }
+    double? limit(TextEditingController c) => c.text.trim().isEmpty ? null : double.tryParse(c.text.replaceAll(',', '').trim());
+    final tierDaily = limit(_tierDaily);
+    final tierMax = limit(_tierMax);
+    if ((_tierDaily.text.trim().isNotEmpty && tierDaily == null) || (_tierMax.text.trim().isNotEmpty && tierMax == null)) {
+      dpSnack(context, 'Enter the limits as numbers, or leave them blank', error: true);
+      return;
+    }
     final body = <String, dynamic>{
       if (_nigerian && _cableLoaded && cable != _cableRate) 'cableCommission': cable,
+      if (_tierLoaded > 0 && _tier != _tierLoaded) 'tier': _tier,
+      if (_limitsLoaded && tierDaily != _tierDailyWas) 'tierDaily': tierDaily,
+      if (_limitsLoaded && tierMax != _tierMaxWas) 'tierMaxBalance': tierMax,
       if (_name.text.trim() != u.name) 'fullName': _name.text.trim(),
       if (_email.text.trim().toLowerCase() != u.email) 'email': _email.text.trim().toLowerCase(),
       if (_phone.text.trim() != u.phone) 'phone': _phone.text.trim(),
@@ -307,6 +332,72 @@ class _AdminEditUserPageState extends State<AdminEditUserPage> {
                   title: 'Role',
                   subtitle: 'Change roles in Admin Control (Super Admin)',
                   trailing: StatusPill(roleLabel(u.role)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const DPSectionHeader('Account Level & Limits'),
+          DPCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Tier', style: DP.caption),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final t in [1, 2, 3, 4])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text('Tier $t'),
+                          selected: _tier == t,
+                          onSelected: _canEdit ? (_) => setState(() => _tier = t) : null,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Limits for this user only (${_nigerian ? '₦' : 'Le'}). Leave blank to use the tier\'s limits.',
+                  style: DP.caption,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Daily limit', style: DP.caption),
+                          const SizedBox(height: 4),
+                          DPField(
+                            controller: _tierDaily,
+                            hint: 'Tier default',
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            enabled: _canEdit && _limitsLoaded,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Max balance', style: DP.caption),
+                          const SizedBox(height: 4),
+                          DPField(
+                            controller: _tierMax,
+                            hint: 'Tier default',
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            enabled: _canEdit && _limitsLoaded,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

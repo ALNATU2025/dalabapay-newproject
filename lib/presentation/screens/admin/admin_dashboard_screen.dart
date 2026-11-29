@@ -125,6 +125,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _Tool('Provider Settings', 'Bill provider & services', Icons.api_rounded, DP.amber, '/admin/vtpass', 'settings:read'),
     _Tool('Service Commission', 'Rates & revenue', Icons.trending_up_rounded, DP.green, '/admin/commission', 'commission:read'),
     _Tool('Transaction Limits', 'Caps & maintenance', Icons.speed_rounded, DP.amber, '/admin/limits', 'limits:read'),
+    _Tool('Account Levels', 'Nigeria tier limits for new & verified users', Icons.stairs_outlined, DP.navyIcon, '/admin/ng-tiers', 'settings:read'),
     _Tool('Sierra Leone', 'Payment accounts & bonuses', Icons.flag_outlined, DP.green, '/admin/sl-funding', 'settings:read'),
     _Tool('Transfers & Cards', 'Cashwyre pricing', Icons.credit_card_rounded, DP.navyIcon, '/admin/cashwyre', 'settings:read'),
   ];

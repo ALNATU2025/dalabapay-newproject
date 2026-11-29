@@ -31,6 +31,7 @@ import 'presentation/screens/admin/admin_refund_system_page.dart';
 import 'presentation/screens/admin/admin_self_fund_page.dart';
 import 'presentation/screens/admin/admin_send_notification_page.dart';
 import 'presentation/screens/admin/admin_sl_funding_page.dart';
+import 'presentation/screens/admin/admin_ng_tiers_page.dart';
 import 'presentation/screens/admin/admin_service_commission_page.dart';
 import 'presentation/screens/admin/admin_transaction_limits_page.dart';
 import 'presentation/screens/admin/admin_transaction_status_page.dart';
@@ -216,6 +217,7 @@ class DalabapayApp extends StatelessWidget {
     '/sl/cable': (_) => const SlCableScreen(),
     '/sl/add-money': (_) => const SlAddMoneyScreen(),
     '/sl/tiers': (_) => const SlTiersScreen(),
+    '/tiers': (_) => const SlTiersScreen(),
     // Sierra Leone: Send Money is global sending (banks and mobile money).
     '/send-money': (_) => Session.instance.isSierraLeone ? const PayoutScreen() : const SendMoneyScreen(),
     // Bank / mobile money transfers and dollar cards (Cashwyre)
@@ -245,6 +247,7 @@ class DalabapayApp extends StatelessWidget {
     '/admin/commission': (_) => const AdminServiceCommissionPage(),
     '/admin/limits': (_) => const AdminTransactionLimitsPage(),
     '/admin/sl-funding': (_) => const AdminSlFundingPage(),
+    '/admin/ng-tiers': (_) => const AdminNgTiersPage(),
     '/admin/cashwyre': (_) => const AdminCashwyrePage(),
     '/admin/kyc': (_) => const AdminKycPage(),
     '/admin/hawa': (_) => const AdminHawaPage(),

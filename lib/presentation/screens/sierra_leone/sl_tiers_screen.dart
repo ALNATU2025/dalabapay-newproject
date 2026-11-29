@@ -1,5 +1,5 @@
 // lib/presentation/screens/sierra_leone/sl_tiers_screen.dart
-// Sierra Leone account levels (Tier 1–4): current limits, today's usage
+// Account levels (Tier 1–4, Nigeria and Sierra Leone): current limits, today's usage
 // and upgrade requests, which an admin reviews.
 //   GET  /api/tiers
 //   POST /api/tiers/upgrade
@@ -13,7 +13,9 @@ import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/photo_field.dart';
 
-String _limit(dynamic v) => v == null ? 'No limit' : DP.moneyIn(toDouble(v), 'SLE', decimals: false);
+/// Currency of the limits on screen (set from GET /api/tiers).
+String _cur = 'SLE';
+String _limit(dynamic v) => v == null ? 'No limit' : DP.moneyIn(toDouble(v), _cur, decimals: false);
 
 class SlTiersScreen extends StatefulWidget {
   const SlTiersScreen({super.key});
@@ -36,6 +38,7 @@ class _SlTiersScreenState extends State<SlTiersScreen> {
     setState(() => _error = null);
     try {
       final d = asMap(await api.get('/api/tiers'));
+      _cur = str(d['currency'], 'SLE');
       if (mounted) setState(() => _data = d);
       Session.instance.refreshQuietly();
     } catch (e) {
@@ -83,9 +86,11 @@ class _SlTiersScreenState extends State<SlTiersScreen> {
     final requests = asList(d['requests']);
     final pending = requests.where((r) => r['status'] == 'pending').toList();
     final lastRejected = requests.isNotEmpty && requests.first['status'] == 'rejected' ? requests.first : null;
-    final daily = current['daily'];
+    // Limits an admin set for this account win over the tier's.
+    final custom = d['customLimits'] is Map ? asMap(d['customLimits']) : null;
+    final daily = custom != null ? custom['daily'] : current['daily'];
     final spent = toDouble(d['spentToday']);
-    final maxBal = current['maxBalance'];
+    final maxBal = custom != null ? custom['maxBalance'] : current['maxBalance'];
     final balance = toDouble(d['balance']);
 
     return ListView(
@@ -166,7 +171,7 @@ class _SlTiersScreenState extends State<SlTiersScreen> {
             const Spacer(),
             Flexible(
               child: Text(
-                max == null ? '${DP.moneyIn(used, 'SLE')} · no limit' : '${DP.moneyIn(used, 'SLE')} of ${_limit(max)}',
+                max == null ? '${DP.moneyIn(used, _cur)} · no limit' : '${DP.moneyIn(used, _cur)} of ${_limit(max)}',
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
               ),

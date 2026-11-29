@@ -553,7 +553,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         DPBanner(_maintenance!, tone: DPTone.warning, icon: DPIcons.info),
       if (user != null && !user.isApproved)
         GestureDetector(
-          onTap: _sl ? () => _go('/sl/tiers') : null,
+          onTap: () => _go('/tiers'),
           child: DPBanner(
             user.approvalNote != null
                 ? 'Your account was not approved: ${user.approvalNote}. Contact support if you think this is a mistake.'
@@ -562,10 +562,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: DPIcons.info,
           ),
         ),
-      // Sierra Leone: account level and how to raise the limits.
-      if (user != null && _sl && user.isApproved && user.tier > 0 && user.tier < 4)
+      // Account level and how to raise the limits (Nigeria and Sierra Leone).
+      if (user != null && user.isApproved && user.tier > 0 && user.tier < 3)
         DPCard(
-          onTap: () => _go('/sl/tiers'),
+          onTap: () => _go('/tiers'),
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(
             children: [
@@ -576,7 +576,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Tier ${user.tier} account', style: DP.bodyStrong),
-                    Text('Upgrade for higher daily limits and balance', style: DP.caption),
+                    Text(user.tier == 1 ? 'Starter limits · upgrade to transact more' : 'Upgrade for higher daily limits and balance', style: DP.caption),
                   ],
                 ),
               ),
