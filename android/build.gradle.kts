@@ -17,6 +17,9 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // The release-time lint scan of Flutter plugins can crash on AGP 9 (a lint
+    // bug, not our code); it adds nothing to the app, so skip it.
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
 }
 
 tasks.register<Delete>("clean") {
