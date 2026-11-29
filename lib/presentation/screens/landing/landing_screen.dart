@@ -1315,6 +1315,16 @@ class _Footer extends StatelessWidget {
                     onPressed: () => openPlayStore(context),
                     child: const Text('Get the app'),
                   ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: _body),
+                    onPressed: () => Navigator.pushNamed(context, '/privacy'),
+                    child: const Text('Privacy Policy'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: _body),
+                    onPressed: () => Navigator.pushNamed(context, '/terms'),
+                    child: const Text('Terms & Conditions'),
+                  ),
                 ],
               ),
               Text('© ${DateTime.now().year} Dalabapay. All rights reserved.', style: const TextStyle(color: _body, fontSize: 13)),

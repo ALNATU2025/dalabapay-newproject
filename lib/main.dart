@@ -32,6 +32,8 @@ import 'presentation/screens/admin/admin_self_fund_page.dart';
 import 'presentation/screens/admin/admin_send_notification_page.dart';
 import 'presentation/screens/admin/admin_sl_funding_page.dart';
 import 'presentation/screens/admin/admin_ng_tiers_page.dart';
+import 'core/legal.dart';
+import 'presentation/screens/legal/legal_screen.dart';
 import 'presentation/screens/admin/admin_service_commission_page.dart';
 import 'presentation/screens/admin/admin_transaction_limits_page.dart';
 import 'presentation/screens/admin/admin_transaction_status_page.dart';
@@ -149,7 +151,7 @@ void main() {
   runApp(const DalabapayApp());
 }
 
-const _lockedRoutes = {null, '/', '/onboarding', '/landing', '/login', '/register', '/pin-login', '/quick-login', '/pin-setup', '/otp-verification'};
+const _lockedRoutes = {null, '/', '/onboarding', '/landing', '/login', '/register', '/privacy', '/terms', '/pin-login', '/quick-login', '/pin-setup', '/otp-verification'};
 
 bool get _unlocked =>
     Session.instance.loggedIn && !_lockedRoutes.contains(DPRouteWatcher.instance.current.value);
@@ -189,6 +191,8 @@ class DalabapayApp extends StatelessWidget {
     '/dashboard': (_) => const DashboardScreen(),
     '/settings': (_) => const SettingsScreen(),
     '/kyc': (_) => const KYCScreen(),
+    '/privacy': (_) => const LegalScreen(doc: kPrivacyPolicy),
+    '/terms': (_) => const LegalScreen(doc: kTermsAndConditions),
     '/notifications': (_) => const NotificationsScreen(),
     '/transactions': (_) => const TransactionsScreen(),
     '/user-disputes': (_) => const UserDisputesPage(),
@@ -288,6 +292,19 @@ class DalabapayApp extends StatelessWidget {
         ),
       ),
       initialRoute: '/',
+      // dalabapay.com/privacy and /terms open the page on its own (no
+      // splash, no sign-in) so they can be linked from the Play Store.
+      onGenerateInitialRoutes: (name) {
+        if (name == '/privacy' || name == '/terms') {
+          return [
+            MaterialPageRoute(
+              settings: RouteSettings(name: name),
+              builder: (_) => LegalScreen(doc: name == '/privacy' ? kPrivacyPolicy : kTermsAndConditions),
+            ),
+          ];
+        }
+        return Navigator.defaultGenerateInitialRoutes(DalabapayApp.navigatorKey.currentState!, name);
+      },
       onGenerateRoute: (settings) {
         if (settings.name == '/otp-verification') {
           final email = settings.arguments is String

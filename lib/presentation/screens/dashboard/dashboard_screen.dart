@@ -674,8 +674,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (DPIcons.shieldCheck, 'Transaction Validation', '/transaction-validation'),
       (Icons.gavel_rounded, 'My Disputes', '/user-disputes'),
       (DPIcons.referral, 'Refer & Earn', '/referral'),
-      // BVN/NIN checks are Nigerian.
-      if (!_sl) (DPIcons.badge, 'Verify Identity (KYC)', '/kyc'),
+      (Icons.stairs_rounded, 'Account Level', '/tiers'),
       (DPIcons.settings, 'App Settings', '/settings'),
       (DPIcons.help, 'Help & Support', '/help'),
     ];

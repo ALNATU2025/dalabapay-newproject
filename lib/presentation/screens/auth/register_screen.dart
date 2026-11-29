@@ -634,6 +634,21 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
+  Widget _legalLink(String label, String route) => GestureDetector(
+        onTap: () => Navigator.pushNamed(context, route),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF6EE7B7),
+            fontSize: 13,
+            height: 1.4,
+            fontWeight: FontWeight.w700,
+            decoration: TextDecoration.underline,
+            decorationColor: Color(0xFF6EE7B7),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -1216,10 +1231,16 @@ class _RegisterScreenState extends State<RegisterScreen>
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'I agree to Dalabapay\'s Terms of use and Privacy policy.',
-                  style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text('I agree to Dalabapay\'s ', style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
+                    _legalLink('Terms & Conditions', '/terms'),
+                    const Text(' and ', style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
+                    _legalLink('Privacy Policy', '/privacy'),
+                    const Text('.', style: TextStyle(color: Colors.white, fontSize: 13, height: 1.4)),
+                  ],
                 ),
               ),
             ],
