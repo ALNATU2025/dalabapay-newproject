@@ -16,6 +16,7 @@ import '../../widgets/wallet_stack_card.dart';
 import '../../widgets/transaction_widgets.dart';
 import '../bills/pay_bills_screen.dart';
 import '../sierra_leone/sl_welcome_popup.dart';
+import '../../widgets/support_banner.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -903,6 +904,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   delay: const Duration(milliseconds: 360),
                                   child: _buildRecentTransactions(),
                                 ),
+                                const SizedBox(height: 20),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
+                                  child: DPAppear(
+                                    delay: const Duration(milliseconds: 440),
+                                    child: SupportBanner(onTap: () => _go('/support-chat')),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
                               ],
                             ),
                           ),

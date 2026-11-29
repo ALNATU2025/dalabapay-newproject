@@ -40,6 +40,117 @@ IconData transactionIcon(String type) {
   return DPIcons.receipt;
 }
 
+/// The brand logo for a transaction: the network, TV, exam body or mobile
+/// money wallet it was for (from its metadata or description), else null.
+String? txLogo(Map<String, dynamic> t) {
+  final m = t['metadata'] is Map ? (t['metadata'] as Map) : const {};
+  final hay = [
+    m['network'], m['provider'], m['operator'], m['product'], m['methodName'], m['method'], m['payoutProvider'], m['channel'],
+    t['description'],
+  ].where((e) => e != null).join(' ').toLowerCase();
+  bool has(String w) => hay.contains(w);
+  if (has('dstv')) return DPAssets.dstv;
+  if (has('gotv')) return DPAssets.gotv;
+  if (has('startimes')) return DPAssets.startimes;
+  if (has('waec')) return DPAssets.waec;
+  if (has('orange')) return 'assets/images/orange_money.png';
+  if (has('afrimoney') || has('africell')) return 'assets/images/afrimoney.png';
+  if (has('9mobile') || has('etisalat')) return DPAssets.nineMobile;
+  if (has('mtn')) return DPAssets.mtn;
+  if (has('airtel')) return DPAssets.airtel;
+  if (RegExp(r'\bglo\b').hasMatch(hay)) return DPAssets.glo;
+  return null;
+}
+
+/// Icon when there's no brand logo.
+IconData txFallbackIcon(Map<String, dynamic> t) {
+  final type = str(t['type']).toLowerCase();
+  final m = t['metadata'] is Map ? (t['metadata'] as Map) : const {};
+  final method = '${m['method'] ?? ''} ${t['description'] ?? ''}'.toLowerCase();
+  if (type == 'wallet_funding' || type == 'transfer_out' || type == 'transfer_in' || type.contains('payout')) {
+    if (method.contains('bank') || method.contains('transfer') || method.contains('kuda')) return Icons.account_balance_rounded;
+  }
+  if (type == 'admin_credit' || type == 'admin_debit' || method.contains('assisted') || method.contains('manual')) {
+    return Icons.account_balance_wallet_rounded;
+  }
+  if (type == 'agent_bonus') return Icons.storefront_rounded;
+  return transactionIcon(type);
+}
+
+/// Round logo (or icon) with a small credit / debit arrow badge.
+class TxLogo extends StatelessWidget {
+  final Map<String, dynamic> tx;
+  final double size;
+  const TxLogo({super.key, required this.tx, this.size = 44});
+
+  @override
+  Widget build(BuildContext context) {
+    final credit = txIsCredit(tx);
+    final failed = DPStatus.labelFor(tx['status'] as String?) == 'Failed';
+    final logo = txLogo(tx);
+    final manual = {'admin_credit', 'admin_debit'}.contains(str(tx['type']));
+    final tone = failed ? DP.muted : (credit ? DP.green : const Color(0xFF2563EB));
+    final badge = failed ? DP.muted : (credit ? DP.green : DP.red);
+    return SizedBox(
+      width: size + 4,
+      height: size + 4,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: logo != null ? Colors.white : null,
+              gradient: logo != null
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [tone.withValues(alpha: DP.isDark ? 0.30 : 0.16), tone.withValues(alpha: DP.isDark ? 0.12 : 0.05)],
+                    ),
+              border: Border.all(color: logo != null ? DP.borderSoft : tone.withValues(alpha: 0.25)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            alignment: Alignment.center,
+            child: logo != null
+                ? Opacity(
+                    opacity: failed ? 0.45 : 1,
+                    child: Padding(
+                      padding: EdgeInsets.all(size * 0.12),
+                      child: Image.asset(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(txFallbackIcon(tx), color: tone)),
+                    ),
+                  )
+                : manual
+                    ? Padding(padding: EdgeInsets.all(size * 0.22), child: Opacity(opacity: failed ? 0.45 : 1, child: DPLogoMark(size: size * 0.56)))
+                    : Icon(txFallbackIcon(tx), size: size * 0.48, color: tone),
+          ),
+          // Credit / debit arrow.
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: size * 0.42,
+              height: size * 0.42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: badge,
+                border: Border.all(color: DP.surface, width: 2),
+              ),
+              child: Icon(
+                failed ? Icons.close_rounded : (credit ? Icons.south_west_rounded : Icons.north_east_rounded),
+                size: size * 0.24,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String transactionTypeLabel(String type) {
   switch (type) {
     case 'airtime':
@@ -71,6 +182,8 @@ String transactionTypeLabel(String type) {
       return 'Referral Bonus';
     case 'refund':
       return 'Refund';
+    case 'agent_bonus':
+      return 'Agent Bonus';
     case 'admin_credit':
       return 'Wallet Credit';
     case 'admin_debit':
@@ -116,13 +229,7 @@ class TransactionRow extends StatelessWidget {
         onTap: () => showTransactionReceipt(context, tx),
         padding: const EdgeInsets.symmetric(vertical: 12),
         subtitleMaxLines: 1,
-        leading: DPIconBadge(
-          transactionIcon(type),
-          size: detailed ? 46 : 44,
-          iconSize: 21,
-          color: failed ? DP.muted : (isCredit ? DP.green : DP.navyInk),
-          background: failed ? DP.borderSoft : (isCredit ? DP.mint : DP.blueTint),
-        ),
+        leading: TxLogo(tx: tx, size: detailed ? 46 : 44),
         title: str(tx['description'], transactionTypeLabel(type)),
         subtitle: detailed
             ? '${transactionTypeLabel(type)} · ${_time(date)}'

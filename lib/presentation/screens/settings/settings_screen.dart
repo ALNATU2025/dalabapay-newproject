@@ -606,48 +606,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// Theme picker: Normal (light), Dark, or follow the phone (System).
+  /// One switch: tap to flip between light and dark.
   Widget _buildAppearance() {
-    const modes = [ThemeMode.light, ThemeMode.dark, ThemeMode.system];
-    final current = ThemeController.instance.value;
+    final dark = DP.isDark;
+    void flip() {
+      ThemeController.instance.setMode(dark ? ThemeMode.light : ThemeMode.dark);
+      setState(() {});
+    }
+
     return DPBrandPanel(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      child: Semantics(
+        toggled: dark,
+        label: 'Dark mode',
+        child: InkWell(
+          onTap: flip,
+          borderRadius: BorderRadius.circular(16),
+          child: Row(
             children: [
-              DPIconBadge.blue(
-                DP.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                size: 36,
-                iconSize: 19,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                transitionBuilder: (c, a) => RotationTransition(turns: Tween(begin: 0.6, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: c)),
+                child: DPIconBadge.blue(
+                  dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                  key: ValueKey(dark),
+                  size: 36,
+                  iconSize: 19,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Appearance', style: DP.bodyStrong),
-                    Text(
-                      current == ThemeMode.system
-                          ? 'Following your phone (${DP.isDark ? 'dark' : 'normal'})'
-                          : '${ThemeController.label(current)} theme',
-                      style: DP.caption,
-                    ),
+                    Text('Dark mode', style: DP.bodyStrong),
+                    Text(dark ? 'On · tap to switch to light' : 'Off · tap to switch to dark', style: DP.caption),
                   ],
                 ),
               ),
+              _ThemeSwitch(dark: dark, onTap: flip),
             ],
           ),
-          const SizedBox(height: 14),
-          DPSegmented(
-            options: [for (final m in modes) ThemeController.label(m)],
-            index: modes.indexOf(current),
-            onChanged: (i) {
-              ThemeController.instance.setMode(modes[i]);
-              setState(() {});
-            },
+        ),
+      ),
+    );
+  }
+}
+
+/// Sun / moon pill switch.
+class _ThemeSwitch extends StatelessWidget {
+  final bool dark;
+  final VoidCallback onTap;
+  const _ThemeSwitch({required this.dark, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutBack,
+        width: 64,
+        height: 34,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            colors: dark ? const [Color(0xFF1E1B4B), Color(0xFF2563EB)] : const [Color(0xFFFDE68A), Color(0xFF6EE7B7)],
           ),
-        ],
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutBack,
+          alignment: dark ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6)],
+            ),
+            child: Icon(dark ? Icons.nightlight_round : Icons.wb_sunny_rounded, size: 16, color: dark ? const Color(0xFF2563EB) : const Color(0xFFF59E0B)),
+          ),
+        ),
       ),
     );
   }
