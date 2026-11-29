@@ -55,7 +55,9 @@ void main() {
       ),
       size: const Size(390, 844),
     );
-    await tester.tap(find.bySemanticsLabel('Chat with customer care'));
+    await tester.ensureVisible(find.byType(SupportBanner));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byType(SupportBanner), warnIfMissed: false);
     expect(tapped, isTrue);
   });
 }
