@@ -177,6 +177,17 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
             const SizedBox(height: 10),
           ],
+          if (adminCan('users:write')) ...[
+            DPButton(
+              label: 'Upgrade limits',
+              icon: Icons.stairs_rounded,
+              onPressed: () {
+                Navigator.pop(ctx);
+                _limitsSheet(u);
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
@@ -364,6 +375,153 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         );
       },
     );
+  }
+
+  /// Change a user's account level, or give them their own daily limit
+  /// and maximum wallet balance (Nigeria in ₦, Sierra Leone in Le).
+  Future<void> _limitsSheet(AdminUser u) async {
+    Map<String, dynamic> j;
+    Map<String, dynamic> table;
+    try {
+      final r = await Future.wait([api.get('/api/admin/users/${u.id}'), api.get('/api/admin/settings')]);
+      j = asMap(r[0]);
+      table = asMap(asMap(r[1])[u.country == 'SL' ? 'slTiers' : 'ngTiers']);
+    } catch (e) {
+      if (mounted) dpSnack(context, errorMessage(e), error: true);
+      return;
+    }
+    if (!mounted) return;
+    final sym = u.country == 'SL' ? 'Le ' : '₦';
+    String m(dynamic v) => v == null ? 'No limit' : u.money(toDouble(v));
+    String n(dynamic v) {
+      if (v == null) return '';
+      final d = toDouble(v);
+      return d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
+    }
+
+    var tier = toInt(j['tier']) == 0 ? 1 : toInt(j['tier']);
+    final tierWas = tier;
+    final dailyWas = j['tierDaily'] == null ? null : toDouble(j['tierDaily']);
+    final maxWas = j['tierMaxBalance'] == null ? null : toDouble(j['tierMaxBalance']);
+    final daily = TextEditingController(text: n(dailyWas));
+    final maxBal = TextEditingController(text: n(maxWas));
+    var saving = false;
+
+    final saved = await showAdminSheet<bool>(
+      context,
+      title: 'Limits · ${u.name}',
+      builder: (ctx, setSheet) {
+        final t = asMap(table['$tier']);
+        double? parse(TextEditingController c) => c.text.trim().isEmpty ? null : double.tryParse(c.text.replaceAll(',', '').trim());
+        final effDaily = parse(daily) ?? (t['daily'] == null ? null : toDouble(t['daily']));
+        final effMax = parse(maxBal) ?? (t['maxBalance'] == null ? null : toDouble(t['maxBalance']));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Account level', style: DP.bodyStrong),
+            const SizedBox(height: 8),
+            for (final k in [1, 2, 3, 4])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setSheet(() => tier = k),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      color: tier == k ? DP.green.withValues(alpha: 0.10) : DP.surface,
+                      border: Border.all(color: tier == k ? DP.green : DP.border, width: tier == k ? 1.6 : 1),
+                    ),
+                    child: Row(children: [
+                      Icon(tier == k ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: tier == k ? DP.green : DP.muted, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text('Tier $k${k == tierWas ? ' · current' : ''}', style: DP.bodyStrong)),
+                      Text('${m(asMap(table['$k'])['daily'])}/day · max ${m(asMap(table['$k'])['maxBalance'])}', style: DP.caption),
+                    ]),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text('Limits for this user only', style: DP.bodyStrong),
+            Text('Leave blank to use the tier\'s limits above.', style: DP.caption),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const DPLabel('Daily limit'),
+                  DPField(
+                    controller: daily,
+                    hint: 'Tier default',
+                    prefixText: sym,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                    onChanged: (_) => setSheet(() {}),
+                  ),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const DPLabel('Max wallet balance'),
+                  DPField(
+                    controller: maxBal,
+                    hint: 'Tier default',
+                    prefixText: sym,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                    onChanged: (_) => setSheet(() {}),
+                  ),
+                ]),
+              ),
+            ]),
+            const SizedBox(height: 12),
+            DPBanner('After saving: ${m(effDaily)} a day · wallet up to ${m(effMax)}', tone: DPTone.info),
+            const SizedBox(height: 14),
+            DPButton(
+              label: 'Save limits',
+              loading: saving,
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final d = parse(daily);
+                      final mx = parse(maxBal);
+                      if ((daily.text.trim().isNotEmpty && d == null) || (maxBal.text.trim().isNotEmpty && mx == null)) {
+                        dpSnack(ctx, 'Enter numbers, or leave blank', error: true);
+                        return;
+                      }
+                      final body = <String, dynamic>{
+                        if (tier != tierWas) 'tier': tier,
+                        if (d != dailyWas) 'tierDaily': d,
+                        if (mx != maxWas) 'tierMaxBalance': mx,
+                      };
+                      if (body.isEmpty) {
+                        Navigator.pop(ctx, false);
+                        return;
+                      }
+                      setSheet(() => saving = true);
+                      try {
+                        await api.patch('/api/admin/users/${u.id}', body);
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        if (ctx.mounted) {
+                          setSheet(() => saving = false);
+                          dpSnack(ctx, errorMessage(e), error: true);
+                        }
+                      }
+                    },
+            ),
+          ],
+        );
+      },
+    );
+    daily.dispose();
+    maxBal.dispose();
+    if (saved == true && mounted) {
+      dpSnack(context, 'Limits updated for ${u.name}', success: true);
+      _load();
+    }
   }
 
   @override
