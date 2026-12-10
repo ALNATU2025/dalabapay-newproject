@@ -120,6 +120,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _Tool('Self Fund', 'Top up admin wallet', Icons.attach_money_rounded, DP.amber, '/admin/self-fund', 'wallet:self-fund'),
     _Tool('Verify Payments', 'Check & credit transfers', Icons.verified_outlined, Color(0xFF0D9488), '/admin/verify', 'payments:verify'),
     _Tool('Send Notification', 'Message users', Icons.campaign_outlined, DP.navyIcon, '/admin/send-notification', 'notifications:send'),
+    _Tool('Scheduled Notifications', 'Automatic daily messages', Icons.schedule_send_rounded, DP.green, '/admin/scheduled-notifications', 'notifications:send'),
     _Tool('Admin Alerts', 'Activity & warnings', Icons.notifications_active_outlined, DP.amber, '/admin/alerts', 'alerts:read'),
     _Tool('Admin Control', 'Roles & permissions', Icons.admin_panel_settings_outlined, DP.navyIcon, '/admin/control', 'roles:manage'),
     _Tool('Provider Settings', 'Bill provider & services', Icons.api_rounded, DP.amber, '/admin/vtpass', 'settings:read'),
