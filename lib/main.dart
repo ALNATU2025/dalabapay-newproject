@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'core/api/api.dart';
 import 'core/api/session.dart';
 import 'core/push.dart';
+import 'core/app_lock.dart';
 import 'core/web_idle.dart';
 import 'core/quick_login.dart';
 import 'presentation/screens/auth/quick_login_screen.dart';
@@ -293,7 +294,11 @@ class DalabapayApp extends StatelessWidget {
               );
             }
           },
-          child: DPResponsiveFrame(child: child ?? const SizedBox.shrink()),
+          child: AppLockGuard(
+            navigatorKey: navigatorKey,
+            openRoutes: _lockedRoutes,
+            child: DPResponsiveFrame(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
       initialRoute: '/',
