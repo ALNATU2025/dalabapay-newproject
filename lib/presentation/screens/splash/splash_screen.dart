@@ -24,14 +24,18 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _fade;
   late Animation<double> _scale;
 
-  static const _splashDuration = Duration(milliseconds: 2600);
+  /// 2.6 s. A test build can hold it longer to inspect it:
+  /// `flutter build apk --dart-define=SPLASH_SECONDS=10`.
+  static const _testSeconds = int.fromEnvironment('SPLASH_SECONDS');
+  static const _splashDuration =
+      _testSeconds > 0 ? Duration(seconds: _testSeconds) : Duration(milliseconds: 2600);
 
   @override
   void initState() {
     super.initState();
     _mainController = AnimationController(
       vsync: this,
-      duration: _splashDuration,
+      duration: const Duration(milliseconds: 2600),
     );
     _fade = CurvedAnimation(
       parent: _mainController,

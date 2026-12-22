@@ -1,7 +1,7 @@
 // lib/main.dart
 // Dalabapay app. Talks to the DalabaPay backend (newproject-backend); set
 // the server with --dart-define=API_URL=https://api.example.com
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -84,14 +84,18 @@ import 'presentation/screens/wallet/wallet_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Phones stay upright; tablets and desktops may rotate (the layout is
-  // centred there, see DPResponsiveFrame).
-  final views = WidgetsBinding.instance.platformDispatcher.views;
-  final phone = views.isEmpty ||
-      views.first.physicalSize.shortestSide / views.first.devicePixelRatio <
-          DPBreakpoints.medium;
-  if (phone) {
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // Phones stay upright. Android: declared in AndroidManifest.xml
+  // (screenOrientation="portrait"), so the phone knows before the app opens.
+  // Asking for it here, after start-up, made Android show the splash in a
+  // shrunken frame (about 70% wide, no status bar) until it had rotated.
+  // Android 16+ ignores the lock on tablets and foldables, which may rotate
+  // (the layout is centred there, see DPResponsiveFrame).
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    final phone = views.isEmpty ||
+        views.first.physicalSize.shortestSide / views.first.devicePixelRatio <
+            DPBreakpoints.medium;
+    if (phone) SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
   ThemeController.instance.apply();
   // Saved login rejected by the server (expired, password changed,
