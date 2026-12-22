@@ -24,7 +24,7 @@ final _me = {
   'id': 'u1',
   'fullName': 'Abubakar Kamara',
   'email': 'a@example.com',
-  'role': 'super_admin',
+  'role': 'super',
   'isAdmin': true,
   'pinSet': true,
   'country': 'NG',

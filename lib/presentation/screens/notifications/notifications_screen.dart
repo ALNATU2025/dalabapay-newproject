@@ -362,15 +362,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /// Offers: a navy-to-green card.
   Widget _offerCard(_Item it) {
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
+    return Container(
+      decoration: BoxDecoration(
           gradient: DP.heroGradient,
           borderRadius: BorderRadius.circular(DP.rXl),
           boxShadow: DP.glow(DP.navy, strength: 0.5),
         ),
-        child: InkWell(
+        child: Material(type: MaterialType.transparency, child: InkWell(
           borderRadius: BorderRadius.circular(DP.rXl),
           onTap: () => _open(it),
           child: Padding(
@@ -428,10 +426,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ),
         );
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
+    return Container(
+      decoration: BoxDecoration(
           color: it.read ? DP.surface.withValues(alpha: DP.isDark ? 0.55 : 0.6) : DP.surface,
           borderRadius: BorderRadius.circular(DP.rXl),
           border: Border.all(color: it.read ? DP.borderSoft : DP.border),
@@ -439,7 +435,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ? null
               : [BoxShadow(color: const Color(0xFF10255A).withValues(alpha: DP.isDark ? 0.3 : 0.08), blurRadius: 20, offset: const Offset(0, 8))],
         ),
-        child: InkWell(
+        child: Material(type: MaterialType.transparency, child: InkWell(
           borderRadius: BorderRadius.circular(DP.rXl),
           onTap: () => _open(it),
           child: Padding(

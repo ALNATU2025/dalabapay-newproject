@@ -442,15 +442,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       button: true,
       label: 'Last 30 days: money in ${m('moneyIn')}, money out ${m('moneyOut')}. ${_showCharts ? 'Hide' : 'Show'} charts',
       excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
+      child: Container(
+        decoration: BoxDecoration(
             gradient: DP.heroGradient,
             borderRadius: BorderRadius.circular(DP.rXxl - 2),
             boxShadow: DP.glow(DP.navy, strength: 0.7),
           ),
-          child: InkWell(
+          child: Material(type: MaterialType.transparency, child: InkWell(
             borderRadius: BorderRadius.circular(DP.rXxl - 2),
             onTap: () => setState(() => _showCharts = !_showCharts),
             child: Stack(
