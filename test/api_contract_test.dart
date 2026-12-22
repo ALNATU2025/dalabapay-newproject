@@ -353,6 +353,9 @@ void main() {
     // TransactionsScreen filters
     final all = asMap(await api.get('/api/transactions', query: {'page': 1, 'limit': 20}));
     expect(all.keys, containsAll(['items', 'hasMore', 'total']));
+    final moneyIn = itemsOf(await api.get('/api/transactions', query: {'direction': 'credit'}));
+    expect(moneyIn, isNotEmpty);
+    expect(moneyIn.every((t) => t['direction'] == 'credit'), isTrue);
     final airtime = itemsOf(await api.get('/api/transactions', query: {'type': 'airtime,international'}));
     expect(airtime.every((t) => t['type'] == 'airtime' || t['type'] == 'international'), isTrue);
     final ok = itemsOf(await api.get('/api/transactions', query: {'status': 'success', 'q': 'MTN'}));

@@ -1,7 +1,8 @@
 // lib/presentation/screens/transactions/transactions_screen.dart
-// "My Wallet" / Transactions tab: the Transaction Records dashboard
-// (GET /api/transactions/summary) and the list (GET /api/transactions) with
-// status, type, date and search filters, loaded a page at a time.
+// History tab: a 30-day summary card (GET /api/transactions/summary; tap it
+// for the full charts) and the list (GET /api/transactions) with money in /
+// out, status, type, date and search filters, loaded a page at a time and
+// grouped into one card per day.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,10 +26,11 @@ class TransactionsScreen extends StatefulWidget {
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final _searchController = TextEditingController();
   String _selectedFilter = 'All';
-  bool _balanceHidden = false;
   DateTimeRange? _range;
+  bool _showCharts = false;
+  Map<String, dynamic>? _summary;
 
-  static const _statusChips = ['All', 'Successful', 'Pending', 'Failed'];
+  static const _statusChips = ['All', 'Money in', 'Money out', 'Pending', 'Failed'];
   static const _typeChips = [
     'Airtime Purchase',
     'Data Purchase',
@@ -43,9 +45,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   /// Filter chip → API query.
   static const _statusQuery = {
-    'Successful': 'success',
     'Pending': 'pending',
     'Failed': 'failed',
+  };
+  static const _directionQuery = {
+    'Money in': 'credit',
+    'Money out': 'debit',
   };
   static const _typeQuery = {
     'Airtime Purchase': 'airtime,international',
@@ -73,7 +78,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   void initState() {
     super.initState();
     _reload();
+    _loadSummary();
     Session.instance.refreshQuietly();
+  }
+
+  Future<void> _loadSummary() async {
+    try {
+      final r = asMap(await api.get('/api/transactions/summary', query: {'period': '30d'}));
+      if (mounted) setState(() => _summary = r);
+    } catch (_) {
+      // The card shows dashes; the list still works.
+    }
   }
 
   @override
@@ -89,6 +104,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       'page': page,
       'limit': limit,
       'status': _statusQuery[_selectedFilter],
+      'direction': _directionQuery[_selectedFilter],
       'type': type,
       if (_selectedFilter == 'Commission Credit') 'wallet': 'all',
       'q': _searchController.text.trim(),
@@ -100,6 +116,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   /// Reloads the list and the dashboard (after a refresh or a payment).
   Future<void> _reloadAll() {
     setState(() => _dashToken++);
+    _loadSummary();
     return _reload();
   }
 
@@ -208,9 +225,36 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  /// Loaded rows grouped by day, newest first.
+  List<List<Map<String, dynamic>>> get _days {
+    final out = <List<Map<String, dynamic>>>[];
+    for (final t in _items) {
+      final d = parseDate(t['createdAt']);
+      if (out.isEmpty || !sameDay(d, parseDate(out.last.first['createdAt']))) {
+        out.add([t]);
+      } else {
+        out.last.add(t);
+      }
+    }
+    return out;
+  }
+
+  /// Net of the day's completed payments, e.g. "−₦43,500" or "+₦48,750".
+  static (String, bool) _dayNet(List<Map<String, dynamic>> rows) {
+    double net = 0;
+    for (final t in rows) {
+      if (DPStatus.labelFor(t['status'] as String?) != 'Successful') continue;
+      final a = toDouble(t['amount']);
+      net += txIsCredit(t) ? a : -a;
+    }
+    final code = rows.isEmpty ? null : txCurrency(rows.first);
+    return ('${net > 0 ? '+' : (net < 0 ? '−' : '')}${DP.moneyIn(net.abs(), code, decimals: false)}', net > 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _items;
+    final days = _days;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -218,7 +262,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         child: Column(
           children: [
             DPTopBar(
-              title: 'My Wallet',
+              title: 'History',
               actionLabel: 'Export',
               onAction: _export,
             ),
@@ -245,11 +289,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          DPAppear(scaleFrom: 0.97, child: _buildBalanceCard()),
-                          const SizedBox(height: 22),
-                          TransactionsDashboard(refreshToken: _dashToken),
-                          const SizedBox(height: 26),
-                          const DPSectionHeader('Recent Transactions'),
+                          DPAppear(scaleFrom: 0.97, child: _buildSummaryCard()),
+                          AnimatedSize(
+                            duration: DPMotion.base,
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: _showCharts
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 18),
+                                    child: TransactionsDashboard(refreshToken: _dashToken),
+                                  )
+                                : const SizedBox(width: double.infinity),
+                          ),
+                          const SizedBox(height: 14),
                           _buildSearchAndFilters(),
                         ],
                       ),
@@ -288,42 +340,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     )
                   else
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      // The list sits on the brand gradient with the logo.
-                      sliver: DecoratedSliver(
-                        decoration: dpBrandDecoration(),
-                        sliver: SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                        sliver: SliverList(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                      sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
-                          (context, i) {
-                            final day = parseDate(items[i]['createdAt']);
-                            final newDay = i == 0 ||
-                                !sameDay(day, parseDate(items[i - 1]['createdAt']));
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (newDay)
-                                  TransactionDayHeader(day)
-                                else
-                                  Divider(height: 1, color: DP.borderSoft),
-                                TransactionRow(tx: items[i], detailed: true),
-                              ],
-                            );
-                          },
-                          childCount: items.length,
+                          (context, i) => _buildDay(days[i]),
+                          childCount: days.length,
                         ),
-                      ),
-                      ),
                       ),
                     ),
                   if (_loadingMore)
                     const SliverToBoxAdapter(child: DPLoading(padding: 16)),
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(24, 8, 24, 28),
+                    padding: EdgeInsets.fromLTRB(24, 12, 24, 28),
                     sliver: SliverToBoxAdapter(
                       child: Text(
-                        'Only completed payments affect your balance.',
+                        'Tap any row for the receipt, to share it or report a problem.',
                         textAlign: TextAlign.center,
                         style: DP.caption,
                       ),
@@ -348,109 +379,187 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
-  Widget _buildBalanceCard() {
-    const balanceStyle = TextStyle(
-      color: Colors.white,
-      fontSize: 28,
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.4,
-      fontFeatures: [FontFeature.tabularFigures()],
-    );
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      decoration: BoxDecoration(
-        gradient: DP.greenGradient,
-        borderRadius: BorderRadius.circular(DP.rXl),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33079A68),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+  /// One day: "TODAY  −₦43,500" over a card holding that day's rows.
+  Widget _buildDay(List<Map<String, dynamic>> rows) {
+    final (net, up) = _dayNet(rows);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+          child: Row(
             children: [
-              Text(
-                'Wallet Balance',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.88),
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const Spacer(),
-              InkResponse(
-                radius: 20,
-                onTap: () => setState(() => _balanceHidden = !_balanceHidden),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    _balanceHidden ? DPIcons.eyeOff : DPIcons.eye,
-                    color: Colors.white,
-                    size: 20,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    dayLabel(parseDate(rows.first['createdAt'])).toUpperCase(),
+                    style: DP.tiny.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.8),
                   ),
                 ),
               ),
+              Text(
+                net,
+                style: DP.tiny.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: up ? DP.green : DP.muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 38,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: _balanceHidden
-                    ? Text('${DP.currencySymbol} ••••••', style: balanceStyle)
-                    : ValueListenableBuilder(
-                        valueListenable: Session.instance,
-                        builder: (context, user, _) => DPCountUp(
-                          value: user?.balance ?? 0,
-                          format: (v) => DP.naira(v),
-                          style: balanceStyle,
-                        ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          decoration: BoxDecoration(
+            color: DP.surface.withValues(alpha: DP.isDark ? 0.85 : 0.88),
+            borderRadius: BorderRadius.circular(DP.rXl + 2),
+            border: Border.all(color: DP.isDark ? DP.border : Colors.white),
+            boxShadow: [BoxShadow(color: const Color(0xFF10255A).withValues(alpha: DP.isDark ? 0.25 : 0.06), blurRadius: 18, offset: const Offset(0, 6))],
+          ),
+          child: Column(
+            children: [
+              for (var j = 0; j < rows.length; j++) ...[
+                if (j > 0) Divider(height: 1, color: DP.borderSoft),
+                TransactionRow(tx: rows[j], detailed: true, history: true),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Navy-to-green card: money in and out over the last 30 days and the top
+  /// three things the money went on. Tap it for the full charts.
+  Widget _buildSummaryCard() {
+    final s = _summary;
+    final code = s == null ? null : str(s['currency']);
+    String m(String k) => s == null ? '—' : DP.moneyIn(toDouble(s[k]), code, decimals: false);
+    final cats = s == null ? const <Map<String, dynamic>>[] : asList(s['categories']).map(asMap).take(3).toList();
+    const catColors = [Color(0xFFF5B84B), Color(0xFF7CB2FF), Color(0xFF7CF0C1)];
+    return Semantics(
+      button: true,
+      label: 'Last 30 days: money in ${m('moneyIn')}, money out ${m('moneyOut')}. ${_showCharts ? 'Hide' : 'Show'} charts',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: DP.heroGradient,
+            borderRadius: BorderRadius.circular(DP.rXxl - 2),
+            boxShadow: DP.glow(DP.navy, strength: 0.7),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(DP.rXxl - 2),
+            onTap: () => setState(() => _showCharts = !_showCharts),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -18,
+                  top: -14,
+                  child: Opacity(opacity: 0.12, child: DPLogoMark(size: 120)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Last 30 days', style: TextStyle(color: Color(0xFFCFE0FF), fontSize: 13, fontWeight: FontWeight.w500)),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(DP.rPill)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_showCharts ? 'Hide charts' : 'See charts', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                                const SizedBox(width: 2),
+                                Icon(_showCharts ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 16, color: Colors.white),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-              ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(child: _figure('Money in', s == null ? '—' : '+${m('moneyIn')}', const Color(0xFF7CF0C1))),
+                          const SizedBox(width: 12),
+                          Expanded(child: _figure('Money out', s == null ? '—' : '−${m('moneyOut')}', Colors.white)),
+                        ],
+                      ),
+                      if (cats.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(DP.rPill),
+                          child: Container(
+                            height: 8,
+                            color: Colors.white.withValues(alpha: 0.15),
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < cats.length; i++)
+                                  Expanded(
+                                    flex: (toDouble(cats[i]['share']) * 10).round().clamp(1, 1000),
+                                    child: Container(color: catColors[i]),
+                                  ),
+                                Expanded(
+                                  flex: ((100 - cats.fold<double>(0, (a, c) => a + toDouble(c['share']))) * 10).round().clamp(0, 1000),
+                                  child: const SizedBox(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 4,
+                          children: [
+                            for (var i = 0; i < cats.length; i++)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(width: 8, height: 8, decoration: BoxDecoration(color: catColors[i], borderRadius: BorderRadius.circular(2))),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${str(cats[i]['label'])} ${toDouble(cats[i]['share']).round()}%',
+                                    style: const TextStyle(color: Color(0xFFDDE8FF), fontSize: 11.5),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: DPButton(
-                  label: 'Add Money',
-                  leadingIcon: DPIcons.plus,
-                  height: 46,
-                  background: Colors.white,
-                  foreground: DP.green,
-                  onPressed: () => Navigator.pushNamed(context, '/wallet').then((_) {
-          if (mounted) _reloadAll();
-        }),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DPButton(
-                  label: 'Send Money',
-                  leadingIcon: DPIcons.upRight,
-                  height: 46,
-                  background: DP.blue,
-                  onPressed: () => Navigator.pushNamed(context, '/send-money').then((_) {
-          if (mounted) _reloadAll();
-        }),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _figure(String label, String value, Color color) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: Color(0xFFCFE0FF), fontSize: 12)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
+        ],
+      );
 
   Widget _buildSearchAndFilters() {
     String fmt(DateTime d) {
@@ -466,7 +575,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           onChanged: (_) => _onSearchChanged(),
           textInputAction: TextInputAction.search,
           decoration: DPField.decoration(
-            hint: 'Search name or reference',
+            hint: 'Search name, number or reference',
             prefix: const Icon(DPIcons.search, size: 20),
             suffix: _searchController.text.isEmpty
                 ? null
@@ -480,13 +589,23 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        DPChipRow(
-          options: _statusChips,
-          selected:
-              _statusChips.contains(_selectedFilter) ? _selectedFilter : null,
-          spacing: 8,
-          height: 40,
-          onSelect: _setFilter,
+        SizedBox(
+          height: 38,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final f in _statusChips)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: DPChip(
+                    label: f,
+                    selected: _selectedFilter == f,
+                    height: 36,
+                    onTap: () => _setFilter(f),
+                  ),
+                ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Row(

@@ -61,8 +61,15 @@ class Api {
 
   static const _tokenKey = 'dp_token';
   final _storage = const FlutterSecureStorage();
-  final http.Client _client = http.Client();
+  http.Client _client = http.Client();
   String? _token;
+
+  /// Widget tests answer requests with a fake client (package:http/testing).
+  @visibleForTesting
+  void useClient(http.Client client, {String? token}) {
+    _client = client;
+    _token = token;
+  }
 
   /// Called when the server rejects the saved session (expired, password
   /// changed, account deactivated).

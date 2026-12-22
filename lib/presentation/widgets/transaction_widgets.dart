@@ -206,7 +206,11 @@ String transactionTypeLabel(String type) {
 class TransactionRow extends StatelessWidget {
   final Map<String, dynamic> tx;
   final bool detailed;
-  const TransactionRow({super.key, required this.tx, this.detailed = false});
+
+  /// History page: a status pill on every row (Successful too), and the
+  /// time with who or what it was for under the name.
+  final bool history;
+  const TransactionRow({super.key, required this.tx, this.detailed = false, this.history = false});
 
   @override
   Widget build(BuildContext context) {
@@ -231,7 +235,9 @@ class TransactionRow extends StatelessWidget {
         subtitleMaxLines: 1,
         leading: TxLogo(tx: tx, size: detailed ? 46 : 44),
         title: str(tx['description'], transactionTypeLabel(type)),
-        subtitle: detailed
+        subtitle: history
+            ? [_time(date), if (str(tx['recipient']).isNotEmpty) _mask(str(tx['recipient'])) else transactionTypeLabel(type)].join(' · ')
+            : detailed
             ? '${transactionTypeLabel(type)} · ${_time(date)}'
             : '${timeAgo(date)}${earnings ? '  •  Earnings' : ''}',
         trailing: Column(
@@ -248,7 +254,7 @@ class TransactionRow extends StatelessWidget {
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-            if (!settled) ...[
+            if (!settled || history) ...[
               const SizedBox(height: 4),
               DPStatusPill(failed ? 'Failed · no debit' : status),
             ],
@@ -257,6 +263,10 @@ class TransactionRow extends StatelessWidget {
       ),
     );
   }
+
+  /// 08031234567 → 0803•••4567 (long numbers only).
+  static String _mask(String v) =>
+      RegExp(r'^\d{9,}$').hasMatch(v) ? '${v.substring(0, 4)}•••${v.substring(v.length - 4)}' : v;
 
   static String _time(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

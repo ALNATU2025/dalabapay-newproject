@@ -178,6 +178,13 @@ class DP {
       ];
 
   /// Navy balance card (Home).
+  /// Navy into green: summary cards on History, offers, admin highlights.
+  static const LinearGradient heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF0E2766), Color(0xFF15368A), Color(0xFF079A68)],
+  );
+
   static const LinearGradient navyGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
