@@ -138,6 +138,16 @@ void main() {
     });
   }
 
+  testWidgets('middle menu button: Send in Nigeria, Withdraw in Sierra Leone', (tester) async {
+    await snap(tester, 'nav_center_ng', () => const TransactionsScreen());
+    expect(find.text('Send'), findsOneWidget);
+    expect(find.text('Withdraw'), findsNothing);
+    Session.instance.value = AppUser({..._me, 'country': 'SL', 'currency': 'SLE'});
+    await snap(tester, 'nav_center_sl', () => const TransactionsScreen());
+    expect(find.text('Withdraw'), findsOneWidget);
+    expect(find.text('Send'), findsNothing);
+  });
+
   testWidgets('history filters ask for money in only', (tester) async {
     final asked = <Map<String, String>>[];
     api.useClient(MockClient((req) async {

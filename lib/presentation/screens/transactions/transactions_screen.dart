@@ -15,6 +15,7 @@ import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/transaction_widgets.dart';
 import '../../widgets/transactions_dashboard.dart';
+import '../../widgets/nav_center.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -368,10 +369,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: DPBottomNav(
+      bottomNavigationBar: NavCenter.bar(
         index: 1,
-        items: kDPTabs,
-        onCenter: () => Navigator.pushNamed(context, '/send-money').then((_) {
+        onCenter: () => Navigator.pushNamed(context, NavCenter.route).then((_) {
           if (mounted) _reloadAll();
         }),
         onTap: _onNavTap,

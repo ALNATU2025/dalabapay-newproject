@@ -16,6 +16,7 @@ import '../../../core/quick_login.dart';
 import '../../widgets/pin_sheet.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../ui/ui.dart';
+import '../../widgets/nav_center.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -363,10 +364,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: DPBottomNav(
+        bottomNavigationBar: NavCenter.bar(
           index: 3,
-          items: kDPTabs,
-          onCenter: () => Navigator.pushNamed(context, '/send-money'),
+          onCenter: () => Navigator.pushNamed(context, NavCenter.route),
           onTap: (i) {
             if (i == 3) {
               if (_securityView) setState(() => _securityView = false);

@@ -17,6 +17,7 @@ import '../../widgets/transaction_widgets.dart';
 import '../bills/pay_bills_screen.dart';
 import '../sierra_leone/sl_welcome_popup.dart';
 import '../../widgets/support_banner.dart';
+import '../../widgets/nav_center.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -925,11 +926,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
         ],
       ),
-      bottomNavigationBar: DPBottomNav(
+      bottomNavigationBar: NavCenter.bar(
         index: _selectedIndex,
-        items: kDPTabs,
         onTap: _onNavTap,
-        onCenter: () => _go('/send-money'),
+        onCenter: () => _go(NavCenter.route),
       ),
     );
   }

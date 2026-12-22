@@ -2070,8 +2070,9 @@ const List<DPNavItem> kDPTabs = [
       activeIcon: DPIcons.userFilled, image: DPAssets.navProfile),
 ];
 
-/// Bottom menu. With [onCenter] set, a round green floating button sits in
-/// the middle (between the 2nd and 3rd items) — used for Send.
+/// Bottom menu. With [onCenter] set, a raised round navy-to-green button
+/// sits in the middle (between the 2nd and 3rd items): Send in Nigeria,
+/// Withdraw in Sierra Leone.
 class DPBottomNav extends StatelessWidget {
   final int index;
   final List<DPNavItem> items;
@@ -2089,7 +2090,7 @@ class DPBottomNav extends StatelessWidget {
     this.onCenter,
     this.centerLabel = 'Send',
     this.centerIcon = Icons.send_rounded,
-    this.centerImage = DPAssets.navSend,
+    this.centerImage,
   });
 
   Widget _item(BuildContext context, int i) {
@@ -2210,8 +2211,9 @@ class DPBottomNav extends StatelessWidget {
   }
 }
 
-/// Round green floating button with a gentle bob and a breathing glow.
-class _DPSendButton extends StatefulWidget {
+/// Raised round button in the middle of the bottom menu: a navy-to-green
+/// circle with a white ring and a soft glow, label underneath.
+class _DPSendButton extends StatelessWidget {
   final VoidCallback onTap;
   final String label;
   final IconData icon;
@@ -2224,94 +2226,53 @@ class _DPSendButton extends StatefulWidget {
   });
 
   @override
-  State<_DPSendButton> createState() => _DPSendButtonState();
-}
-
-class _DPSendButtonState extends State<_DPSendButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (DPMotion.reduced(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final icon = Icon(widget.icon, color: Colors.white, size: 26);
+    final glyph = Icon(icon, color: Colors.white, size: 26);
     return Semantics(
       button: true,
-      label: widget.label,
+      label: label,
+      excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.mediumImpact();
-          widget.onTap();
+          onTap();
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedBuilder(
-              animation: _c,
-              builder: (context, child) {
-                final t = Curves.easeInOut.transform(_c.value);
-                return Transform.translate(
-                  offset: Offset(0, -3 * t),
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF1FC48B), DP.green, DP.greenDeep],
-                      ),
-                      border: Border.all(color: DP.surface, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: DP.green.withValues(alpha: 0.25 + 0.2 * t),
-                          blurRadius: 12 + 10 * t,
-                          spreadRadius: 1 + 2 * t,
-                          offset: const Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: child,
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [DP.navyRaised, DP.navy, DP.green],
+                ),
+                border: Border.all(color: DP.surface, width: 4),
+                boxShadow: [
+                  BoxShadow(
+                    color: DP.navy.withValues(alpha: DP.isDark ? 0.55 : 0.35),
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
                   ),
-                );
-              },
+                ],
+              ),
               child: Center(
-                child: widget.image == null
-                    ? icon
-                    : DPImage(
-                        widget.image!,
-                        width: 30,
-                        height: 30,
-                        fallback: icon,
-                      ),
+                child: image == null
+                    ? glyph
+                    : DPImage(image!, width: 28, height: 28, fallback: glyph),
               ),
             ),
             const SizedBox(height: 2),
             Text(
-              widget.label,
-              style: const TextStyle(
+              label,
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: DP.green,
+                color: DP.navyInk,
               ),
             ),
           ],
