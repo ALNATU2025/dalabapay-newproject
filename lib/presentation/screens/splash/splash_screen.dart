@@ -110,10 +110,6 @@ class _SplashScreenState extends State<SplashScreen>
     // App: a short brand intro on a deep aurora. The three chevrons drop
     // in one by one, the name types itself in, then the mark keeps flowing
     // (it is the loader) while the session is checked.
-    return _FullDisplay(child: _intro(context));
-  }
-
-  Widget _intro(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF03060F),
       body: Stack(
@@ -286,50 +282,6 @@ class _SplashScreenState extends State<SplashScreen>
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-
-/// Some phones (seen on a Samsung Galaxy A55, One UI 8.5 / Android 16) tell
-/// the app a narrower screen for the first seconds after launch, which is
-/// exactly when the splash shows: it was drawn on the left ~70% with black
-/// beside it. When the reported width is clearly narrower than the phone's
-/// real display, lay the splash out at the display's width instead.
-class _FullDisplay extends StatelessWidget {
-  final Widget child;
-  const _FullDisplay({required this.child});
-
-  /// The display's width in logical pixels for the current orientation, or
-  /// null when it can't be read.
-  static double? displayWidth(BuildContext context) {
-    final view = View.maybeOf(context);
-    if (view == null) return null;
-    try {
-      final d = view.display;
-      if (d.devicePixelRatio <= 0) return null;
-      final s = d.size / d.devicePixelRatio;
-      final portrait = MediaQuery.sizeOf(context).height >= MediaQuery.sizeOf(context).width;
-      return portrait ? math.min(s.width, s.height) : math.max(s.width, s.height);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final real = displayWidth(context);
-    // Only a phone-sized screen reported more than 8% too narrow.
-    if (real == null || real > 700 || real <= mq.size.width * 1.08) return child;
-    return OverflowBox(
-      alignment: Alignment.topLeft,
-      minWidth: real,
-      maxWidth: real,
-      child: MediaQuery(
-        data: mq.copyWith(size: Size(real, mq.size.height)),
-        child: SizedBox(width: real, child: child),
       ),
     );
   }
