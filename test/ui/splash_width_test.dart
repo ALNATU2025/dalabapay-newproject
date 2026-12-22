@@ -26,6 +26,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2340);
     addTearDown(tester.view.reset);
 
+    // The app's Inter font is fetched from the web, which tests can't reach.
+    final orig = FlutterError.onError;
+    FlutterError.onError = (d) {
+      if (d.toString().contains('google_fonts') || d.toString().contains('Failed to load font')) return;
+      orig?.call(d);
+    };
     await tester.pumpWidget(const DalabapayApp());
     final shots = [300, 700, 1200];
     var last = 0;
@@ -40,11 +46,13 @@ void main() {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/splash_${ms}ms.png'));
     }
     final box = tester.getRect(find.descendant(of: find.byType(SplashScreen), matching: find.byType(Scaffold)).first);
-    expect(box.width, closeTo(1080 / 2.625, 1));
-    expect(box.left, closeTo(0, 1));
+    final w = box.width, l = box.left;
     // Let the splash finish and hand over before the test ends.
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
+    FlutterError.onError = orig;
+    expect(w, closeTo(1080 / 2.625, 1));
+    expect(l, closeTo(0, 1));
   });
 }
