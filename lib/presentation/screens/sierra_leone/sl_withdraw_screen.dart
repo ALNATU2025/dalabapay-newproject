@@ -17,7 +17,7 @@ import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/payment_flow.dart';
 import '../../widgets/photo_banner.dart';
-import 'sl_instant_topup.dart' show mobileMoneyLogo;
+import 'sl_instant_topup.dart' show MobileMoneyTile, mobileMoneyGrid;
 
 /// "+23276123456" / "23276123456" → "076123456".
 String slLocalNumber(String? phone) {
@@ -226,14 +226,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
         ),
         const SizedBox(height: 22),
         const DPLabel('Withdraw to'),
-        Row(
-          children: [
-            for (final p in providers) ...[
-              if (p != providers.first) const SizedBox(width: 12),
-              Expanded(child: _providerCard(p)),
-            ],
-          ],
-        ),
+        mobileMoneyGrid([for (final p in providers) _providerCard(p)]),
         const SizedBox(height: 20),
         const DPLabel('Your mobile money number'),
         DPField(
@@ -292,29 +285,12 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
 
   Widget _providerCard(Map<String, dynamic> p) {
     final code = str(p['code']);
-    final on = _provider == code;
-    return GestureDetector(
+    return MobileMoneyTile(
       key: ValueKey('withdraw-$code'),
+      nameOrId: code,
+      label: str(p['name']),
+      selected: _provider == code,
       onTap: () => setState(() => _provider = code),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        decoration: BoxDecoration(
-          color: DP.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? DP.green : DP.border, width: on ? 2 : 1),
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 34,
-              child: Center(child: mobileMoneyLogo('$code ${p['name']}', height: 30) ?? const Icon(DPIcons.smartphone)),
-            ),
-            const SizedBox(height: 8),
-            Text(str(p['name']), style: DP.bodyStrong.copyWith(fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      ),
     );
   }
 }

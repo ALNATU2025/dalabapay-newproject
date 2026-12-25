@@ -155,12 +155,16 @@ class _SlAddMoneyScreenState extends State<SlAddMoneyScreen> {
           const SizedBox(height: 22),
           _step(2, 'Tell us you\'ve paid'),
           const DPLabel('How did you pay?'),
-          DPChipRow(
-            options: [for (final m in methods) str(m['name'])],
-            selected: chosen.isEmpty ? null : str(chosen.first['name']),
-            height: 46,
-            onSelect: (name) => setState(() => _method = str(methods.firstWhere((m) => m['name'] == name)['id'])),
-          ),
+          mobileMoneyGrid([
+            for (final m in methods)
+              MobileMoneyTile(
+                key: ValueKey('paid-${m['id']}'),
+                nameOrId: str(m['id']),
+                label: str(m['name']),
+                selected: chosen.isNotEmpty && chosen.first['id'] == m['id'],
+                onTap: () => setState(() => _method = str(m['id'])),
+              ),
+          ]),
           const SizedBox(height: 16),
           const DPLabel('Amount you sent'),
           DPField(
@@ -268,8 +272,8 @@ class _SlAddMoneyScreenState extends State<SlAddMoneyScreen> {
         child: Row(
           children: [
             SizedBox(
-              width: 92,
-              child: mobileMoneyLogo('${m['id']} ${m['name']}', height: 34) ??
+              width: 120,
+              child: mobileMoneyLogo('${m['id']} ${m['name']}', height: 36) ??
                   Align(
                     alignment: Alignment.centerLeft,
                     child: DPIconBadge(m['id'] == 'bank' ? DPIcons.bank : DPIcons.smartphone, size: 42, iconSize: 20),

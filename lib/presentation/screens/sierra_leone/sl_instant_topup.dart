@@ -40,6 +40,122 @@ Widget? mobileMoneyLogo(String nameOrId, {double height = 30}) {
   );
 }
 
+/// Brand colour for a mobile money provider (Orange / Afrimoney), else green.
+Color mobileMoneyColor(String nameOrId) {
+  final k = nameOrId.toLowerCase();
+  if (k.contains('orange') || k == 'm17') return _orange;
+  if (k.contains('afri') || k.contains('africell') || k == 'm18') return _afri;
+  return DP.green;
+}
+
+/// A big tappable provider tile: the logo as large as the tile allows, the
+/// name under it, a coloured border and tick when chosen. Used two to a row
+/// for Add Money (instant and manual) and Withdraw.
+class MobileMoneyTile extends StatelessWidget {
+  final String nameOrId;
+  final String label;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  const MobileMoneyTile({
+    super.key,
+    required this.nameOrId,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = mobileMoneyColor('$nameOrId $label');
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? color.withValues(alpha: DP.isDark ? 0.18 : 0.08) : DP.surface,
+        borderRadius: BorderRadius.circular(DP.rXl),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(DP.rXl),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: subtitle == null ? 132 : 148,
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(DP.rXl),
+              border: Border.all(color: selected ? color : DP.border, width: selected ? 2.2 : 1),
+              boxShadow: selected
+                  ? [BoxShadow(color: color.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6))]
+                  : null,
+            ),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(builder: (_, c) {
+                        // Logos are about 3.4× wider than tall: as big as fits.
+                        final h = (c.maxWidth / 3.4).clamp(30.0, 60.0);
+                        return Center(
+                          child: mobileMoneyLogo('$nameOrId $label', height: h) ??
+                              Container(
+                                width: 60,
+                                height: 60,
+                                decoration: BoxDecoration(color: DP.blueTint, borderRadius: BorderRadius.circular(18)),
+                                child: Icon(
+                                  nameOrId.toLowerCase().contains('bank') ? DPIcons.bank : DPIcons.smartphone,
+                                  size: 30,
+                                  color: DP.navyIcon,
+                                ),
+                              ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: DP.bodyStrong.copyWith(fontSize: 15, color: selected ? color : DP.ink),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: DP.caption.copyWith(fontSize: 12.5)),
+                    ],
+                  ],
+                ),
+                if (selected)
+                  Positioned(
+                    right: -4,
+                    top: -6,
+                    child: Icon(Icons.check_circle_rounded, color: color, size: 22),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Provider tiles two to a row.
+Widget mobileMoneyGrid(List<Widget> tiles) => GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.25,
+      padding: EdgeInsets.zero,
+      children: tiles,
+    );
+
 class SlInstantTopup extends StatefulWidget {
   final Map<String, dynamic> info; // GET /api/wallet/fund/monime
   final VoidCallback? onDone;
@@ -190,12 +306,7 @@ class _SlInstantTopupState extends State<SlInstantTopup> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const DPLabel('Pay with'),
-        Row(children: [
-          for (var i = 0; i < providers.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: _providerCard(providers[i])),
-          ],
-        ]),
+        mobileMoneyGrid([for (final p in providers) _providerCard(asMap(p))]),
         const SizedBox(height: 16),
         const DPLabel('Amount'),
         DPField(
@@ -232,32 +343,12 @@ class _SlInstantTopupState extends State<SlInstantTopup> {
   Widget _providerCard(Map<String, dynamic> p) {
     final id = str(p['id']);
     final name = str(p['name']);
-    final on = _provider == id;
-    final color = name.toLowerCase().contains('orange') ? _orange : _afri;
-    return Material(
-      color: on ? color.withValues(alpha: 0.10) : DP.surface,
-      borderRadius: BorderRadius.circular(DP.rMd),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DP.rMd),
-        onTap: () => setState(() => _provider = id),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          height: 64,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(DP.rMd),
-            border: Border.all(color: on ? color : DP.border, width: on ? 2 : 1),
-          ),
-          child: Stack(children: [
-            Center(
-              child: mobileMoneyLogo(name.isEmpty ? id : name, height: 36) ??
-                  Text(name, style: DP.bodyStrong.copyWith(fontSize: 14, color: on ? color : DP.ink)),
-            ),
-            if (on)
-              Positioned(right: -4, top: -6, child: Icon(Icons.check_circle_rounded, color: color, size: 18)),
-          ]),
-        ),
-      ),
+    return MobileMoneyTile(
+      key: ValueKey('instant-$id'),
+      nameOrId: id,
+      label: name.isEmpty ? id : name,
+      selected: _provider == id,
+      onTap: () => setState(() => _provider = id),
     );
   }
 
