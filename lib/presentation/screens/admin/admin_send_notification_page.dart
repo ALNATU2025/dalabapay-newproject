@@ -340,7 +340,8 @@ class _AdminSendNotificationPageState extends State<AdminSendNotificationPage> {
             maxLines: 4,
             maxLength: 240,
           ),
-          const SizedBox(height: 14),
+          NameTagHelper(title: _title, message: _message),
+          const SizedBox(height: 4),
           const DPLabel('Recipient'),
           DPSegmented(
             options: const ['All Active Users', 'Select Users'],
@@ -382,7 +383,7 @@ class _AdminSendNotificationPageState extends State<AdminSendNotificationPage> {
                             child: Text(
                               _title.text.isEmpty
                                   ? 'Notification title'
-                                  : _title.text,
+                                  : previewNameTags(_title.text),
                               style: DP.bodyStrong,
                             ),
                           ),
@@ -393,7 +394,7 @@ class _AdminSendNotificationPageState extends State<AdminSendNotificationPage> {
                       Text(
                         _message.text.isEmpty
                             ? 'Your message will appear here.'
-                            : _message.text,
+                            : previewNameTags(_message.text),
                         style: DP.caption.copyWith(color: DP.inkSoft),
                       ),
                     ],

@@ -269,7 +269,7 @@ class _ScheduleEditorState extends State<_ScheduleEditor> {
           const SizedBox(height: 10),
           const DPLabel('Message'),
           DPField(controller: _message, hint: 'e.g. Buy data before work — instant, and you earn commission.', maxLines: 4, maxLength: 240),
-          const SizedBox(height: 14),
+          NameTagHelper(title: _title, message: _message),
           const DPLabel('Send to'),
           _chips(_audiences, _audience, (v) => _audience = v),
           const SizedBox(height: 14),

@@ -602,3 +602,53 @@ class QuickAmounts extends StatelessWidget {
     );
   }
 }
+
+/// Shows a sample of a message with the name tags filled in, for previews.
+String previewNameTags(String text, {String sample = 'Alusine Kamara'}) {
+  final first = sample.split(' ').first;
+  return text
+      .replaceAll('{NAME}', first.toUpperCase())
+      .replaceAll(RegExp(r'\{(name|Name|firstname|firstName)\}'), first)
+      .replaceAll(RegExp(r'\{(fullname|fullName)\}'), sample);
+}
+
+/// Tappable name tags for admin messages: each customer sees their own name.
+class NameTagHelper extends StatelessWidget {
+  final TextEditingController title;
+  final TextEditingController message;
+  const NameTagHelper({super.key, required this.title, required this.message});
+
+  void _insert(TextEditingController c, String tag) {
+    final sel = c.selection;
+    final at = sel.isValid ? sel.start : c.text.length;
+    final end = sel.isValid ? sel.end : c.text.length;
+    c.value = TextEditingValue(
+      text: c.text.replaceRange(at, end, tag),
+      selection: TextSelection.collapsed(offset: at + tag.length),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, VoidCallback onTap) => ActionChip(
+          label: Text(label, style: DP.caption.copyWith(fontWeight: FontWeight.w700, color: DP.navy)),
+          onPressed: onTap,
+          visualDensity: VisualDensity.compact,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        key: const ValueKey('name-tags'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Add each customer\'s first name — {name} → Alusine, {NAME} → ALUSINE', style: DP.caption),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            chip('{NAME} in title', () => _insert(title, '{NAME}')),
+            chip('{name} in message', () => _insert(message, '{name}')),
+          ]),
+        ],
+      ),
+    );
+  }
+}
