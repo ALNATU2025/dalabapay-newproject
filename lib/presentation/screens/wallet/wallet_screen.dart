@@ -527,8 +527,11 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
             onChanged: (_) => setState(() {}),
             style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
             decoration: InputDecoration(
-              prefixText: '₦ ',
-              prefixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text('₦', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink)),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
               hintText: '0',
               hintStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DP.faint),
               border: InputBorder.none,
