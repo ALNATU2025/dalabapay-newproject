@@ -55,6 +55,7 @@ String? txLogo(Map<String, dynamic> t) {
   if (has('waec')) return DPAssets.waec;
   if (has('orange')) return 'assets/images/orange_money.png';
   if (has('afrimoney') || has('africell')) return 'assets/images/afrimoney.png';
+  if (has('qmoney') || has('q-money') || has('qcell')) return 'assets/images/qmoney.png';
   if (has('9mobile') || has('etisalat')) return DPAssets.nineMobile;
   if (has('mtn')) return DPAssets.mtn;
   if (has('airtel')) return DPAssets.airtel;

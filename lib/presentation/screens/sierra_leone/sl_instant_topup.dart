@@ -20,6 +20,7 @@ import '../../../ui/ui.dart';
 
 const _orange = Color(0xFFFF7900);
 const _afri = Color(0xFF9B1C7E);
+const _qmoney = Color(0xFF1F55A8);
 
 /// The Orange Money / Afrimoney logo for a provider name or id, on a white
 /// rounded tile (readable in dark mode too); null for anything else.
@@ -29,7 +30,9 @@ Widget? mobileMoneyLogo(String nameOrId, {double height = 30}) {
       ? 'assets/images/orange_money.png'
       : (k.contains('afri') || k.contains('africell') || k == 'm18')
           ? 'assets/images/afrimoney.png'
-          : null;
+          : (k.contains('qmoney') || k.contains('q-money') || k.contains('qcell') || k == 'm13' || k.startsWith('m13 '))
+              ? 'assets/images/qmoney.png'
+              : null;
   if (asset == null) return null;
   return Container(
     height: height,
@@ -45,6 +48,7 @@ Color mobileMoneyColor(String nameOrId) {
   final k = nameOrId.toLowerCase();
   if (k.contains('orange') || k == 'm17') return _orange;
   if (k.contains('afri') || k.contains('africell') || k == 'm18') return _afri;
+  if (k.contains('qmoney') || k.contains('qcell') || k.startsWith('m13')) return _qmoney;
   return DP.green;
 }
 
