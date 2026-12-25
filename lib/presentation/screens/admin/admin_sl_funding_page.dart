@@ -55,6 +55,11 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
   // International airtime: Le per ₦1 (empty = automatic) and margin %.
   final _intlRate = TextEditingController();
   final _intlMargin = TextEditingController();
+  // Name check test: which provider, which number, and what Monime said.
+  String _testProvider = 'm17';
+  final _testNumber = TextEditingController();
+  bool _testing = false;
+  Map<String, dynamic>? _testResult;
 
   @override
   void dispose() {
@@ -63,7 +68,7 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
       m.accountName.dispose();
       m.bankName.dispose();
     }
-    for (final c in [_min, _max, _instructions, _bonus, _indirect, _minDeposit, ..._tierDaily.values, ..._tierMax.values, _intlRate, _intlMargin]) {
+    for (final c in [_min, _max, _instructions, _bonus, _indirect, _minDeposit, ..._tierDaily.values, ..._tierMax.values, _intlRate, _intlMargin, _testNumber]) {
       c.dispose();
     }
     super.dispose();
@@ -152,6 +157,69 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
       success: 'Sierra Leone settings saved',
     );
     if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _testNameCheck() async {
+    final n = _testNumber.text.replaceAll(RegExp(r'\s'), '');
+    if (n.length < 5) return;
+    setState(() {
+      _testing = true;
+      _testResult = null;
+    });
+    try {
+      final r = asMap(await api.post('/api/admin/monime/name-check', {'providerId': _testProvider, 'accountNumber': n}));
+      if (mounted) setState(() => _testResult = r);
+    } catch (e) {
+      if (mounted) setState(() => _testResult = {'explanation': e is ApiException ? e.message : 'The check failed. Try again.'});
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  Widget _nameCheckTester() {
+    final r = _testResult;
+    final name = r == null ? '' : str(r['accountName']);
+    final detail = r == null ? '' : str(r['detail']);
+    return DPCard(
+      key: const ValueKey('admin-name-check'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Test the name check', style: DP.section),
+          const SizedBox(height: 4),
+          Text('Enter a real number to see the name Monime returns, or why it doesn\'t.', style: DP.caption),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final p in const [('m17', 'Orange Money'), ('m18', 'Afrimoney'), ('m13', 'QMoney')])
+              ChoiceChip(
+                label: Text(p.$2),
+                selected: _testProvider == p.$1,
+                onSelected: (_) => setState(() => _testProvider = p.$1),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          DPField(
+            controller: _testNumber,
+            hint: '0XX XXX XXX',
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(14)],
+          ),
+          const SizedBox(height: 10),
+          DPButton(label: 'Check name', loading: _testing, onPressed: _testNameCheck),
+          if (r != null) ...[
+            const SizedBox(height: 10),
+            DPBanner(
+              [
+                if (name.isNotEmpty) name,
+                str(r['explanation']),
+                if (detail.isNotEmpty) 'Monime said: $detail',
+              ].join('\n'),
+              tone: name.isNotEmpty ? DPTone.success : (r['notFound'] == true ? DPTone.warning : DPTone.error),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _num(String label, TextEditingController c) => Padding(
@@ -252,6 +320,8 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
               ),
             ),
             const SizedBox(height: 6),
+            _nameCheckTester(),
+            const SizedBox(height: 18),
             const DPSectionHeader('International airtime (VTpass)'),
             const DPHelper('VTpass charges your Naira wallet; customers pay Leones. Leave the rate empty to use the live dollar rates.'),
             const SizedBox(height: 8),
