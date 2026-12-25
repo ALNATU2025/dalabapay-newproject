@@ -28,6 +28,13 @@ void main() {
             ? _ok([{'code': 'slb001', 'name': 'Sierra Leone Commercial Bank'}, {'code': 'slb002', 'name': 'Rokel Commercial Bank'}])
             : _ok([{'code': 'm17', 'name': 'Orange Money'}, {'code': 'm18', 'name': 'Afrimoney'}, {'code': 'm13', 'name': 'QMoney'}]);
       }
+      if (p == '/api/payouts/lookup') {
+        final b = jsonDecode(req.body) as Map<String, dynamic>;
+        if (b['accountNumber'] == '076000000') {
+          return _ok({'accountName': null, 'verified': false, 'notFound': true, 'message': "This number isn't registered on Orange Money. Enter a correct number."});
+        }
+        return b['bankCode'] == 'm17' ? _ok({'accountName': 'FATMATA SESAY', 'verified': true}) : _ok({'accountName': null, 'verified': false});
+      }
       if (p == '/api/payouts/fee') {
         asked['fee'] = jsonDecode(req.body) as Map<String, dynamic>;
         return _ok({'total': 105, 'dalabapayFee': 5});
@@ -43,6 +50,17 @@ void main() {
     await snap(tester, 'sl_withdraw_momo', () => const SlWithdrawScreen(), size: const Size(390, 1200));
     expect(find.text('QMoney'), findsOneWidget);
     expect(find.text('Bank account'), findsOneWidget);
+
+    // Mobile money: the holder's name shows; a wrong number is flagged.
+    await tester.tap(find.byKey(const ValueKey('withdraw-m17')));
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('FATMATA SESAY'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '076000000');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('Enter a correct number'), findsOneWidget);
+    expect(find.text('FATMATA SESAY'), findsNothing);
 
     await tester.tap(find.text('Bank account'));
     await tester.pumpAndSettle();

@@ -41,6 +41,12 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
   final _account = TextEditingController();
   final _accountName = TextEditingController(text: Session.instance.user?.fullName.trim() ?? '');
   String? _provider; // m17 / m18 / m13
+  // Name check: who owns the number / account, from the provider.
+  String? _checkedName;
+  String? _checkError;
+  bool _checking = false;
+  Timer? _checkTimer;
+  int _checkSeq = 0;
   bool _toBank = false;
   Map<String, dynamic>? _bank;
   bool _busy = false;
@@ -56,12 +62,101 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
     _account.dispose();
     _accountName.dispose();
     _feeTimer?.cancel();
+    _checkTimer?.cancel();
     super.dispose();
   }
 
   String get _cleanNumber => _number.text.replaceAll(RegExp(r'[\s-]'), '');
   String get _cleanAccount => _account.text.replaceAll(RegExp(r'[\s-]'), '');
   String get _accountType => _toBank ? 'bank' : 'mobile_money';
+
+  /// The provider and number to check now, or null when not ready.
+  (String, String)? get _checkTarget {
+    if (_toBank) {
+      final code = _bank == null ? '' : str(_bank!['code']);
+      return code.isNotEmpty && RegExp(r'^\d{6,20}$').hasMatch(_cleanAccount) ? (code, _cleanAccount) : null;
+    }
+    final code = _provider ?? '';
+    return code.isNotEmpty && RegExp(r'^0\d{8}$').hasMatch(_cleanNumber) ? (code, _cleanNumber) : null;
+  }
+
+  /// After a short pause, ask the provider whose number / account it is.
+  void _scheduleCheck() {
+    _checkTimer?.cancel();
+    _checkSeq++;
+    setState(() {
+      _checkedName = null;
+      _checkError = null;
+      _checking = false;
+    });
+    if (_checkTarget == null) return;
+    _checkTimer = Timer(const Duration(milliseconds: 600), _check);
+  }
+
+  Future<void> _check() async {
+    final target = _checkTarget;
+    if (target == null) return;
+    final seq = ++_checkSeq;
+    setState(() => _checking = true);
+    try {
+      final r = asMap(await api.post('/api/payouts/lookup', {'country': 'SL', 'bankCode': target.$1, 'accountNumber': target.$2}));
+      if (!mounted || seq != _checkSeq) return;
+      final name = str(r['accountName']).trim();
+      setState(() {
+        _checking = false;
+        if (r['notFound'] == true) {
+          _checkError = str(r['message']).isEmpty ? 'Enter a correct account number.' : str(r['message']);
+        } else if (name.isNotEmpty) {
+          _checkedName = name;
+          if (_toBank) _accountName.text = name;
+        }
+      });
+    } catch (_) {
+      // The check is a help, not a gate: carry on without a name.
+      if (mounted && seq == _checkSeq) setState(() => _checking = false);
+    }
+  }
+
+  Widget _nameCheck() {
+    if (_checking) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: 8),
+          Text('Checking the name…', style: DP.caption),
+        ]),
+      );
+    }
+    if (_checkError != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.error_outline_rounded, color: DP.red, size: 18),
+          const SizedBox(width: 6),
+          Expanded(child: Text(_checkError!, style: DP.caption.copyWith(color: DP.red, fontWeight: FontWeight.w600))),
+        ]),
+      );
+    }
+    if (_checkedName != null) {
+      return Container(
+        key: const ValueKey('withdraw-name'),
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: DP.green.withValues(alpha: DP.isDark ? 0.16 : 0.08),
+          borderRadius: BorderRadius.circular(DP.rMd),
+          border: Border.all(color: DP.green.withValues(alpha: 0.35)),
+        ),
+        child: Row(children: [
+          const Icon(Icons.verified_rounded, color: DP.green, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text(_checkedName!, style: DP.bodyStrong.copyWith(fontSize: 14, color: DP.green))),
+        ]),
+      );
+    }
+    return const SizedBox.shrink();
+  }
 
   void _setToBank(bool v) {
     if (v == _toBank) return;
@@ -71,6 +166,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
       _feeError = null;
     });
     if ((double.tryParse(_amount.text) ?? 0) > 0) _loadFee();
+    _scheduleCheck();
   }
 
   Future<void> _pickBank(List<Map<String, dynamic>> banks) async {
@@ -82,7 +178,10 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
       selected: _bank,
       searchable: banks.length > 8,
     );
-    if (b != null) setState(() => _bank = b);
+    if (b != null) {
+      setState(() => _bank = b);
+      _scheduleCheck();
+    }
   }
 
   void _amountChanged(String _) {
@@ -137,6 +236,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
     } else if (!RegExp(r'^0\d{8}$').hasMatch(_cleanNumber)) {
       err = 'Enter your mobile money number, e.g. 076123456';
     }
+    if (err == null && _checkError != null) err = _checkError;
     if (err == null && amount <= 0) err = 'Enter the amount to withdraw';
     if (err != null) {
       dpSnack(context, err, error: true);
@@ -178,6 +278,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
       service: 'sl_payout',
       rows: [
         DPReviewRow(_toBank ? 'Bank' : dest, _toBank ? dest : number),
+        if (!_toBank && _checkedName != null) DPReviewRow('Name', _checkedName!),
         if (_toBank) DPReviewRow('Account number', number),
         if (_toBank) DPReviewRow('Account name', name),
         DPReviewRow('You receive', DP.naira(amount)),
@@ -302,9 +403,11 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
           DPField(
             controller: _account,
             hint: 'Your bank account number',
+            onChanged: (_) => _scheduleCheck(),
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(24)],
           ),
+          _nameCheck(),
           const SizedBox(height: 16),
           const DPLabel('Account name'),
           DPField(
@@ -312,7 +415,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
             hint: 'Name on the bank account',
             textCapitalization: TextCapitalization.words,
           ),
-          const DPHelper('Must match the name on your bank account.'),
+          DPHelper(_checkedName != null ? 'Filled in from your bank.' : 'Must match the name on your bank account.'),
         ] else ...[
           mobileMoneyGrid([for (final p in providers) _providerCard(p)]),
           const SizedBox(height: 20),
@@ -321,8 +424,10 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
             controller: _number,
             hint: DPCountry.sierraLeone.phoneHint,
             keyboardType: TextInputType.phone,
+            onChanged: (_) => _scheduleCheck(),
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(12)],
           ),
+          _nameCheck(),
         ],
         const SizedBox(height: 16),
         const DPLabel('Amount'),
@@ -381,7 +486,10 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
       nameOrId: code,
       label: str(p['name']),
       selected: _provider == code,
-      onTap: () => setState(() => _provider = code),
+      onTap: () {
+        setState(() => _provider = code);
+        _scheduleCheck();
+      },
     );
   }
 }
