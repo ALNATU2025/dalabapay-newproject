@@ -174,7 +174,7 @@ class _SlCableScreenState extends State<SlCableScreen> with SlAvailability {
                   children: [
                     const DPServiceBanner(
                       title: 'Pay, renew or activate your subscription in seconds.',
-                      subtitle: 'DStv, GOtv and StarTimes — paid in Leones.',
+                      subtitle: 'DStv and StarTimes — paid in Leones.',
                       icon: DPIcons.tv,
                       image: DPAssets.svcTv,
                       style: DPBannerStyle.navy,

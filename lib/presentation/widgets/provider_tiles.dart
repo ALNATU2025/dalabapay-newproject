@@ -39,6 +39,7 @@ class ProviderTile extends StatelessWidget {
             ),
             child: Stack(
               clipBehavior: Clip.none,
+              fit: StackFit.expand,
               children: [
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
