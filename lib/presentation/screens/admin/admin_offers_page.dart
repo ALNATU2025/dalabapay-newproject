@@ -286,7 +286,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(DP.rXl))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) {
-          final screens = asList(b['screens']).map((e) => '$e').toList();
+          final screens = [for (final e in (b['screens'] is List ? b['screens'] as List : const [])) '$e'];
           final preview = {...b, 'title': title.text.isEmpty ? 'Banner title' : title.text, 'subtitle': sub.text, 'cta': cta.text};
           return Padding(
             padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
@@ -371,7 +371,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
                       dpSnack(ctx, 'Give the banner a title', error: true);
                       return;
                     }
-                    if (asList(b['screens']).isEmpty) {
+                    if (screens.isEmpty) {
                       dpSnack(ctx, 'Choose at least one screen', error: true);
                       return;
                     }
@@ -405,12 +405,12 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
           child: DPCard(
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(height: 96, child: BannerPreview(_banners[i])),
+              SizedBox(height: 112, child: BannerPreview(_banners[i])),
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(
                   child: Text(
-                    'On: ${asList(_banners[i]['screens']).map((s) => _screens[s] ?? s).join(', ')}',
+                    'On: ${[for (final s in (_banners[i]['screens'] is List ? _banners[i]['screens'] as List : const [])) _screens['$s'] ?? '$s'].join(', ')}',
                     style: DP.caption,
                   ),
                 ),

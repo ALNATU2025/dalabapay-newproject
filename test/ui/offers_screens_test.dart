@@ -68,12 +68,12 @@ void main() {
       if (p.endsWith('/cable/plans')) return _ok([]);
       if (p == '/api/transactions') {
         return req.url.queryParameters['type'] == 'transfer_out'
-            ? _ok([
+            ? _ok({'items': [
                 {'id': 't1', 'recipient': '08031112222', 'description': 'Sent to Aminata Kamara', 'metadata': {'recipientName': 'Aminata Kamara'}},
                 {'id': 't2', 'recipient': '08053334444', 'description': 'Sent to Mohammed Bello', 'metadata': {'recipientName': 'Mohammed Bello'}},
                 {'id': 't3', 'recipient': '08065556666', 'description': 'Sent to Fatima Sani', 'metadata': {'recipientName': 'Fatima Sani'}},
-              ])
-            : _ok([]);
+              ]})
+            : _ok({'items': []});
       }
       if (p == '/api/wallet/transfer/lookup') return _ok({'fullName': 'Aminata Kamara'});
       if (p == '/api/wallet') return _ok({'balance': 142020, 'manualBank': {'bankName': 'Moniepoint', 'accountNumber': '5012345678'}, 'minFunding': 100, 'maxFunding': 1000000});

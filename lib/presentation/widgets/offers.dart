@@ -53,7 +53,7 @@ class Offers {
 
   List<Map<String, dynamic>> banners(String screen) => [
         for (final b in asList(data.value['banners']))
-          if (b is Map && asList(b['screens']).contains(screen)) b.cast<String, dynamic>(),
+          if (b is Map && (b['screens'] is List) && (b['screens'] as List).contains(screen)) b.cast<String, dynamic>(),
       ];
 
   Map<String, dynamic>? get popup {
