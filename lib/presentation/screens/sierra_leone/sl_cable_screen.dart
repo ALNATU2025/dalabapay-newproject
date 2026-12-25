@@ -1,5 +1,5 @@
 // lib/presentation/screens/sierra_leone/sl_cable_screen.dart
-// DStv / GOtv / StarTimes in Sierra Leone: provider → smartcard → verify
+// DStv / StarTimes in Sierra Leone (GOtv isn't offered there): provider → smartcard → verify
 // (details shown) → package → amount to pay → review.
 //   GET  /api/services/sl/cable/providers | /api/services/sl/cable/plans?provider=
 //   POST /api/services/sl/cable/verify    { provider, smartcardNumber }
@@ -14,6 +14,7 @@ import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/payment_flow.dart';
 import 'sl_common.dart';
+import '../../widgets/provider_tiles.dart';
 
 class SlCableScreen extends StatefulWidget {
   const SlCableScreen({super.key});
@@ -26,9 +27,12 @@ class _SlCableScreenState extends State<SlCableScreen> with SlAvailability {
   final _card = TextEditingController();
   List<Map<String, dynamic>> _providers = const [
     {'id': 'dstv', 'name': 'DStv'},
-    {'id': 'gotv', 'name': 'GOtv'},
     {'id': 'startimes', 'name': 'StarTimes'},
   ];
+
+  /// GOtv isn't available in Sierra Leone: never shown, even if the
+  /// provider's list still has it.
+  static bool _offered(Map<String, dynamic> p) => !'${p['id']} ${p['name']}'.toLowerCase().contains('gotv');
   String _provider = 'dstv';
   Map<String, dynamic>? _customer;
   bool _verifying = false;
@@ -55,7 +59,7 @@ class _SlCableScreenState extends State<SlCableScreen> with SlAvailability {
 
   Future<void> _loadProviders() async {
     try {
-      final list = asList(await api.get('/api/services/sl/cable/providers'));
+      final list = asList(await api.get('/api/services/sl/cable/providers')).where(_offered).toList();
       if (list.isNotEmpty && mounted) setState(() => _providers = list);
     } catch (_) {}
     _loadPlans();
@@ -179,21 +183,24 @@ class _SlCableScreenState extends State<SlCableScreen> with SlAvailability {
                     const SizedBox(height: 20),
                     if (!slConnected) const SlComingSoon('Cable TV'),
                     const SectionTitle('TV provider'),
-                    DPChipRow(
-                      options: [for (final p in _providers) str(p['name'])],
-                      selected: _providerName,
-                      height: 46,
-                      logos: true,
-                      onSelect: (name) {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          _provider = str(_providers.firstWhere((p) => p['name'] == name)['id']);
-                          _customer = null;
-                          _plan = null;
-                        });
-                        _loadPlans();
-                      },
-                    ),
+                    providerGrid([
+                      for (final p in _providers)
+                        ProviderTile(
+                          key: ValueKey('sl-cable-${p['id']}'),
+                          name: str(p['name']),
+                          selected: _provider == str(p['id']),
+                          onTap: () {
+                            if (_provider == str(p['id'])) return;
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _provider = str(p['id']);
+                              _customer = null;
+                              _plan = null;
+                            });
+                            _loadPlans();
+                          },
+                        ),
+                    ]),
                     const SizedBox(height: 20),
                     DPLabel(
                       'Smartcard / IUC number',

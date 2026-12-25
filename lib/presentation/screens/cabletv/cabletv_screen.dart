@@ -14,6 +14,7 @@ import '../../../core/format.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
 import '../../widgets/payment_flow.dart';
+import '../../widgets/provider_tiles.dart';
 
 class CableTvScreen extends StatefulWidget {
   const CableTvScreen({super.key});
@@ -310,34 +311,32 @@ class _CableTvScreenState extends State<CableTvScreen> {
                     ),
                     const SizedBox(height: 20),
                     const DPLabel('TV provider'),
-                    DPSelectField(
-                      value: _selectedProvider,
-                      hint: 'Choose your provider',
-                      leading: _providerLogo(_selectedProvider),
-                      onTap: () async {
-                        final picked = await dpPickFromList<String>(
-                          context,
-                          title: 'TV provider',
-                          items: _providers.keys.toList(),
-                          selected: _selectedProvider,
-                          labelOf: (x) => x,
-                          leadingOf: (x) => _providerLogo(x),
-                        );
-                        if (picked == null || !mounted) return;
-                        setState(() {
-                          _selectedProvider = picked;
-                          _isValidated = false;
-                          _selectedAction = null;
-                          _selectedPlan = null;
-                          _quantity = 1;
-                          _customer = {};
-                          _checkedKey = null;
-                          _verifyError = null;
-                        });
-                        _loadPlans();
-                        _scheduleVerify();
-                      },
-                    ),
+                    if (_providers.isEmpty)
+                      const DPLoading(padding: 16)
+                    else
+                      providerGrid([
+                        for (final name in _providers.keys)
+                          ProviderTile(
+                            key: ValueKey('cable-$name'),
+                            name: name,
+                            selected: _selectedProvider == name,
+                            onTap: () {
+                              if (_selectedProvider == name) return;
+                              setState(() {
+                                _selectedProvider = name;
+                                _isValidated = false;
+                                _selectedAction = null;
+                                _selectedPlan = null;
+                                _quantity = 1;
+                                _customer = {};
+                                _checkedKey = null;
+                                _verifyError = null;
+                              });
+                              _loadPlans();
+                              _scheduleVerify();
+                            },
+                          ),
+                      ]),
                     const SizedBox(height: 20),
                     DPLabel(
                       'Smartcard / IUC number',
