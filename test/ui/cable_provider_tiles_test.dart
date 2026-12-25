@@ -39,7 +39,9 @@ void main() {
     await snap(tester, 'cable_tiles_ng', () => const CableTvScreen());
     expect(find.byType(ProviderTile), findsNWidgets(3));
     await tester.tap(find.byKey(const ValueKey('cable-GOtv')));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
   });
 
