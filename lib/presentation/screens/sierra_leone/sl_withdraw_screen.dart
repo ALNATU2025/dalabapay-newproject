@@ -1,7 +1,8 @@
 // lib/presentation/screens/sierra_leone/sl_withdraw_screen.dart
-// Withdraw from the Dalabapay wallet to your own Orange Money or Afrimoney
-// (Sierra Leone, paid out through Monime).
-//   GET  /api/payouts/banks?country=SL&type=mobile_money  → Orange Money, Afrimoney
+// Withdraw from the Dalabapay wallet to your own mobile money (Orange Money,
+// Afrimoney, QMoney) or a Sierra Leone bank account, paid out through Monime.
+//   GET  /api/payouts/banks?country=SL&type=mobile_money  → Orange Money, Afrimoney, QMoney
+//   GET  /api/payouts/banks?country=SL&type=bank          → banks Monime pays to
 //   POST /api/payouts/fee    { country, amount, accountType } → fee and total
 //   POST /api/payouts/quote  → quoteToken
 //   POST /api/payouts/send   { quoteToken, pin }
@@ -37,7 +38,11 @@ class SlWithdrawScreen extends StatefulWidget {
 class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
   final _number = TextEditingController(text: slLocalNumber(Session.instance.user?.phone));
   final _amount = TextEditingController();
-  String? _provider; // m17 / m18
+  final _account = TextEditingController();
+  final _accountName = TextEditingController(text: Session.instance.user?.fullName.trim() ?? '');
+  String? _provider; // m17 / m18 / m13
+  bool _toBank = false;
+  Map<String, dynamic>? _bank;
   bool _busy = false;
   Map<String, dynamic>? _fee;
   String? _feeError;
@@ -48,11 +53,37 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
   void dispose() {
     _number.dispose();
     _amount.dispose();
+    _account.dispose();
+    _accountName.dispose();
     _feeTimer?.cancel();
     super.dispose();
   }
 
   String get _cleanNumber => _number.text.replaceAll(RegExp(r'[\s-]'), '');
+  String get _cleanAccount => _account.text.replaceAll(RegExp(r'[\s-]'), '');
+  String get _accountType => _toBank ? 'bank' : 'mobile_money';
+
+  void _setToBank(bool v) {
+    if (v == _toBank) return;
+    setState(() {
+      _toBank = v;
+      _fee = null;
+      _feeError = null;
+    });
+    if ((double.tryParse(_amount.text) ?? 0) > 0) _loadFee();
+  }
+
+  Future<void> _pickBank(List<Map<String, dynamic>> banks) async {
+    final b = await dpPickFromList<Map<String, dynamic>>(
+      context,
+      title: 'Choose your bank',
+      items: banks,
+      labelOf: (b) => str(b['name']),
+      selected: _bank,
+      searchable: banks.length > 8,
+    );
+    if (b != null) setState(() => _bank = b);
+  }
 
   void _amountChanged(String _) {
     _feeTimer?.cancel();
@@ -70,7 +101,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
       return;
     }
     try {
-      final r = asMap(await api.post('/api/payouts/fee', {'country': 'SL', 'amount': amount, 'accountType': 'mobile_money'}));
+      final r = asMap(await api.post('/api/payouts/fee', {'country': 'SL', 'amount': amount, 'accountType': _accountType}));
       if (!mounted || seq != _feeSeq) return;
       setState(() {
         _fee = r;
@@ -91,28 +122,38 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
     FocusScope.of(context).unfocus();
     final amount = double.tryParse(_amount.text) ?? 0;
     final chosen = providers.where((p) => str(p['code']) == _provider).toList();
+    final holder = _accountName.text.trim();
     String? err;
-    if (chosen.isEmpty) {
-      err = 'Choose Orange Money or Afrimoney';
+    if (_toBank) {
+      if (_bank == null) {
+        err = 'Choose your bank';
+      } else if (!RegExp(r'^\d{6,20}$').hasMatch(_cleanAccount)) {
+        err = 'Enter your bank account number';
+      } else if (holder.length < 3) {
+        err = 'Enter the name on the bank account';
+      }
+    } else if (chosen.isEmpty) {
+      err = 'Choose where to send the money';
     } else if (!RegExp(r'^0\d{8}$').hasMatch(_cleanNumber)) {
       err = 'Enter your mobile money number, e.g. 076123456';
-    } else if (amount <= 0) {
-      err = 'Enter the amount to withdraw';
     }
+    if (err == null && amount <= 0) err = 'Enter the amount to withdraw';
     if (err != null) {
       dpSnack(context, err, error: true);
       return;
     }
-    final p = chosen.first;
-    final name = Session.instance.user?.fullName.trim() ?? '';
+    final p = _toBank ? _bank! : chosen.first;
+    final dest = str(p['name']);
+    final number = _toBank ? _cleanAccount : _cleanNumber;
+    final name = _toBank ? holder : (Session.instance.user?.fullName.trim() ?? '');
     setState(() => _busy = true);
     Map<String, dynamic> q;
     try {
       q = asMap(await api.post('/api/payouts/quote', {
         'country': 'SL',
-        'accountType': 'mobile_money',
+        'accountType': _accountType,
         'bankCode': p['code'],
-        'accountNumber': _cleanNumber,
+        'accountNumber': number,
         'accountName': name.length >= 2 ? name : 'Dalabapay customer',
         'amount': amount,
         'narration': 'Dalabapay withdrawal',
@@ -130,20 +171,24 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
     final b = asMap(q['breakdown']);
     final txn = await showReviewAndPay(
       context,
-      icon: DPIcons.smartphone,
-      title: 'Withdraw to ${str(p['name'])}',
-      serviceLabel: 'Withdrawal · ${str(p['name'])}',
+      icon: _toBank ? DPIcons.bank : DPIcons.smartphone,
+      title: 'Withdraw to $dest',
+      serviceLabel: 'Withdrawal · $dest',
       amount: charge,
       service: 'sl_payout',
       rows: [
-        DPReviewRow(str(p['name']), _cleanNumber),
+        DPReviewRow(_toBank ? 'Bank' : dest, _toBank ? dest : number),
+        if (_toBank) DPReviewRow('Account number', number),
+        if (_toBank) DPReviewRow('Account name', name),
         DPReviewRow('You receive', DP.naira(amount)),
         if (b.isNotEmpty) DPReviewRow('Fee', DP.naira(_serviceFee(b))),
         DPReviewRow('Total from wallet', DP.naira(charge), strong: true),
       ],
-      footnote: 'Check the number. Money sent to the wrong number may not be recoverable.',
+      footnote: _toBank
+          ? 'Check the account number and name. Money sent to the wrong account may not be recoverable.'
+          : 'Check the number. Money sent to the wrong number may not be recoverable.',
       successTitle: 'Withdrawal sent',
-      successSubtitle: 'The money is on its way to your ${str(p['name'])}. We\'ll notify you when it arrives.',
+      successSubtitle: 'The money is on its way to your ${_toBank ? '$dest account' : dest}. We\'ll notify you when it arrives.',
       onPay: (pin) async {
         final r = await api.post('/api/payouts/send', {'quoteToken': q['quoteToken'], 'pin': pin});
         return asMap(asMap(r)['transaction']);
@@ -165,9 +210,17 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
               onAction: () => Navigator.pushNamed(context, '/transactions'),
             ),
             Expanded(
-              child: AsyncView<List<Map<String, dynamic>>>(
-                load: () async => asList(await api.get('/api/payouts/banks', query: {'country': 'SL', 'type': 'mobile_money'})),
-                builder: (context, providers, _) => _body(providers),
+              child: AsyncView<(List<Map<String, dynamic>>, List<Map<String, dynamic>>)>(
+                load: () async {
+                  final momo = asList(await api.get('/api/payouts/banks', query: {'country': 'SL', 'type': 'mobile_money'}));
+                  // Banks are optional: Withdraw still works without them.
+                  var banks = <Map<String, dynamic>>[];
+                  try {
+                    banks = asList(await api.get('/api/payouts/banks', query: {'country': 'SL', 'type': 'bank'}));
+                  } catch (_) {}
+                  return (momo, banks);
+                },
+                builder: (context, lists, _) => _body(lists.$1, lists.$2),
               ),
             ),
           ],
@@ -176,17 +229,18 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
     );
   }
 
-  Widget _body(List<Map<String, dynamic>> providers) {
-    if (providers.isEmpty) {
+  Widget _body(List<Map<String, dynamic>> providers, List<Map<String, dynamic>> banks) {
+    if (providers.isEmpty && banks.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: DPEmptyState(
           icon: DPIcons.wallet,
           title: 'Withdrawals open soon',
-          message: 'Withdrawals to Orange Money and Afrimoney are being switched on. Please check back shortly.',
+          message: 'Withdrawals to mobile money and banks are being switched on. Please check back shortly.',
         ),
       );
     }
+    if (providers.isEmpty) _toBank = true; // banks only
     final fee = _fee;
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -195,7 +249,7 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
           key: ValueKey('withdraw-banner'),
           tag: 'Withdraw',
           title: 'Your money,\non your phone',
-          subtitle: 'Cash out to Orange Money or Afrimoney.',
+          subtitle: 'Cash out to mobile money or your bank.',
           cta: null,
           photo: 'assets/images/banner_wow.jpg',
           photoAlignment: Alignment(0, -0.5),
@@ -226,15 +280,50 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
         ),
         const SizedBox(height: 22),
         const DPLabel('Withdraw to'),
-        mobileMoneyGrid([for (final p in providers) _providerCard(p)]),
-        const SizedBox(height: 20),
-        const DPLabel('Your mobile money number'),
-        DPField(
-          controller: _number,
-          hint: DPCountry.sierraLeone.phoneHint,
-          keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(12)],
-        ),
+        if (banks.isNotEmpty && providers.isNotEmpty) ...[
+          DPSegmented(
+            options: const ['Mobile money', 'Bank account'],
+            index: _toBank ? 1 : 0,
+            onChanged: (i) => _setToBank(i == 1),
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (_toBank) ...[
+          const DPLabel('Bank'),
+          DPSelectField(
+            key: const ValueKey('withdraw-bank'),
+            value: _bank == null ? null : str(_bank!['name']),
+            hint: 'Choose your bank',
+            leading: const Icon(DPIcons.bank, size: 20),
+            onTap: () => _pickBank(banks),
+          ),
+          const SizedBox(height: 16),
+          const DPLabel('Account number'),
+          DPField(
+            controller: _account,
+            hint: 'Your bank account number',
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(24)],
+          ),
+          const SizedBox(height: 16),
+          const DPLabel('Account name'),
+          DPField(
+            controller: _accountName,
+            hint: 'Name on the bank account',
+            textCapitalization: TextCapitalization.words,
+          ),
+          const DPHelper('Must match the name on your bank account.'),
+        ] else ...[
+          mobileMoneyGrid([for (final p in providers) _providerCard(p)]),
+          const SizedBox(height: 20),
+          const DPLabel('Your mobile money number'),
+          DPField(
+            controller: _number,
+            hint: DPCountry.sierraLeone.phoneHint,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d ]')), LengthLimitingTextInputFormatter(12)],
+          ),
+        ],
         const SizedBox(height: 16),
         const DPLabel('Amount'),
         DPField(
@@ -267,8 +356,10 @@ class _SlWithdrawScreenState extends State<SlWithdrawScreen> {
           onPressed: () => _withdraw(providers),
         ),
         const SizedBox(height: 12),
-        const DPBanner(
-          'Money arrives in your mobile money account, usually within a minute.',
+        DPBanner(
+          _toBank
+              ? 'Bank transfers can take longer than mobile money to arrive.'
+              : 'Money arrives in your mobile money account, usually within a minute.',
           tone: DPTone.info,
           icon: DPIcons.info,
         ),
