@@ -832,13 +832,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     borderRadius: BorderRadius.circular(DP.rXl),
                     border: Border.all(color: DP.borderSoft),
                   ),
-                  child: SwitchListTile(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
                     contentPadding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
                     value: DP.isDark,
                     activeThumbColor: DP.green,
                     onChanged: (on) => ThemeController.instance.setMode(on ? ThemeMode.dark : ThemeMode.light),
                     secondary: _drawerIcon(DP.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, const Color(0xFF7C3AED)),
                     title: Text('Dark mode', style: DP.bodyStrong.copyWith(fontSize: 14.5)),
+                    ),
                   ),
                 ),
               ],
