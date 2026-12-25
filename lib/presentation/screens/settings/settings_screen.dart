@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/api/api.dart';
+import '../../../core/app_version.dart';
 import '../../../core/api/session.dart';
 import '../../../core/quick_login.dart';
 import '../../widgets/pin_sheet.dart';
@@ -144,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Dalabapay · Version 1.0.0',
+                'Dalabapay · Version $kAppVersion',
                 style: DP.caption.copyWith(fontSize: 12),
               ),
             ],

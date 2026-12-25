@@ -138,6 +138,26 @@ void main() {
     });
   }
 
+  for (final dark in [false, true]) {
+    testWidgets('side menu${dark ? ' (dark)' : ''}', (tester) async {
+      await snap(tester, 'side_menu${dark ? '_dark' : ''}', () => const DashboardScreen(), size: const Size(390, 900), dark: dark);
+      final state = tester.state<ScaffoldState>(find.byType(Scaffold).first);
+      state.openDrawer();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/side_menu${dark ? '_dark' : ''}_open.png'));
+      expect(find.text('Dark mode'), findsOneWidget);
+      expect(find.text('Log out'), findsOneWidget);
+      expect(find.text('Transaction Validation'), findsOneWidget);
+      // Let the dashboard's timers finish.
+      Navigator.of(tester.element(find.text('Dark mode'))).pop();
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    });
+  }
+
   testWidgets('middle menu button: Send in Nigeria, Withdraw in Sierra Leone', (tester) async {
     await snap(tester, 'nav_center_ng', () => const TransactionsScreen());
     expect(find.text('Send'), findsOneWidget);

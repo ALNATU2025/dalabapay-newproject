@@ -82,8 +82,10 @@ import 'presentation/screens/validation/transaction_validation_page.dart';
 import 'presentation/screens/wallet/send_money_screen.dart';
 import 'presentation/screens/wallet/wallet_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Dark mode stays on after the app is closed (saved choice).
+  await ThemeController.instance.restore();
   // Phones stay upright. Android: declared in AndroidManifest.xml
   // (screenOrientation="portrait"), so the phone knows before the app opens.
   // Asking for it here, after start-up, made Android show the splash in a

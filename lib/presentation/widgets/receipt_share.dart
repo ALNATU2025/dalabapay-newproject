@@ -126,10 +126,11 @@ class ReceiptData {
 
 // ── Drawing ─────────────────────────────────────────────────
 
-const _ink = Color(0xFF10255A);
-const _muted = Color(0xFF7B87A1);
-const _line = Color(0xFFE6ECF3);
-const _bg = Color(0xFFF7F9FC);
+// The picture follows the app's look: light, or dark in dark mode.
+Color get _ink => DP.isDark ? const Color(0xFFF1F5FF) : const Color(0xFF10255A);
+Color get _muted => DP.isDark ? const Color(0xFF9AA6C0) : const Color(0xFF7B87A1);
+Color get _line => DP.isDark ? const Color(0xFF26324A) : const Color(0xFFE6ECF3);
+Color get _bg => DP.isDark ? const Color(0xFF0B1220) : const Color(0xFFF7F9FC);
 
 class _ReceiptPicture extends StatelessWidget {
   final ReceiptData d;
@@ -149,7 +150,7 @@ class _ReceiptPicture extends StatelessWidget {
         return Image.asset(d.providerAsset!, width: 44, height: 44, fit: BoxFit.contain);
       }
       if (d.providerName != null) {
-        return FittedBox(child: Text(d.providerName!, style: const TextStyle(fontWeight: FontWeight.w900, color: _ink)));
+        return FittedBox(child: Text(d.providerName!, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF10255A))));
       }
       return const Icon(DPIcons.receipt, color: DP.navyIcon, size: 28);
     }
@@ -160,19 +161,21 @@ class _ReceiptPicture extends StatelessWidget {
         width: 400,
         padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
         // Soft brand gradient behind the whole picture.
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFF2FBF7), Color(0xFFF1F5FF), Color(0xFFF6F2FF)],
+            colors: DP.isDark
+                ? const [Color(0xFF0B1220), Color(0xFF0E1A33), Color(0xFF0D2A24)]
+                : const [Color(0xFFF2FBF7), Color(0xFFF1F5FF), Color(0xFFF6F2FF)],
           ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const DPWordmark(height: 30, light: false),
+            DPWordmark(height: 30, light: DP.isDark),
             const SizedBox(height: 6),
-            const Text('Transaction receipt', style: TextStyle(color: _muted, fontSize: 12)),
+            Text('Transaction receipt', style: TextStyle(color: _muted, fontSize: 12)),
             const SizedBox(height: 18),
             Stack(
               clipBehavior: Clip.none,
@@ -181,15 +184,15 @@ class _ReceiptPicture extends StatelessWidget {
                 Container(
                   margin: const EdgeInsets.only(top: 32),
                   child: DPBrandPanel(
-                  forceLight: true,
+                  forceLight: !DP.isDark,
                   radius: 18,
                   markSize: 170,
                   padding: const EdgeInsets.fromLTRB(16, 44, 16, 10),
                   child: Column(
                     children: [
-                      Text(d.title, textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 13.5)),
+                      Text(d.title, textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 13.5)),
                       const SizedBox(height: 4),
-                      Text(d.amount, style: const TextStyle(color: _ink, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+                      Text(d.amount, style: TextStyle(color: _ink, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -198,13 +201,13 @@ class _ReceiptPicture extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       for (var i = 0; i < d.rows.length; i++) ...[
-                        if (i > 0) const Divider(height: 1, color: _line),
+                        if (i > 0) Divider(height: 1, color: _line),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(d.rows[i].label, style: const TextStyle(color: _muted, fontSize: 13)),
+                              Text(d.rows[i].label, style: TextStyle(color: _muted, fontSize: 13)),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Text(
@@ -237,9 +240,9 @@ class _ReceiptPicture extends StatelessWidget {
             const SizedBox(height: 18),
             const DPLogoMark(size: 28),
             const SizedBox(height: 6),
-            const Text('Thank you for using Dalabapay', style: TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text('Thank you for using Dalabapay', style: TextStyle(color: _ink, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text('Generated ${dateTimeLabel(DateTime.now())}', style: const TextStyle(color: _muted, fontSize: 11)),
+            Text('Generated ${dateTimeLabel(DateTime.now())}', style: TextStyle(color: _muted, fontSize: 11)),
           ],
         ),
       ),
@@ -252,7 +255,7 @@ Future<Uint8List?> renderReceiptPng(BuildContext context, ReceiptData d) async {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return null;
   // Logos must be decoded before the picture is taken.
-  for (final a in [DPAssets.wordmark, DPAssets.mark, if (d.providerAsset != null) d.providerAsset!]) {
+  for (final a in [DPAssets.wordmark, DPAssets.wordmarkLight, DPAssets.mark, if (d.providerAsset != null) d.providerAsset!]) {
     try {
       await precacheImage(AssetImage(a), context);
     } catch (_) {}

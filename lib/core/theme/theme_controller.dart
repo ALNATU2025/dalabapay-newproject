@@ -1,8 +1,9 @@
 // lib/core/theme/theme_controller.dart
-// Light / Dark / System theme switch (the choice lasts until the
-// app is closed; save it with shared_preferences later if you want).
+// Light / Dark / System theme switch. The person's choice is saved on the
+// device (app and web) and restored when the app opens again.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../ui/dp_tokens.dart';
 
@@ -18,10 +19,28 @@ class ThemeController extends ValueNotifier<ThemeMode> {
   /// (dark for Sierra Leone) never overrides their choice.
   bool userChose = false;
 
+  static const _storage = FlutterSecureStorage();
+  static const _key = 'theme_mode';
+
   void setMode(ThemeMode mode) {
     userChose = true;
     value = mode;
     apply();
+    _storage.write(key: _key, value: mode.name).catchError((_) {});
+  }
+
+  /// Brings back the theme the person picked last time (before the first
+  /// frame, so the app doesn't flash light first).
+  Future<void> restore() async {
+    try {
+      final saved = await _storage.read(key: _key).timeout(const Duration(seconds: 2));
+      final mode = ThemeMode.values.where((m) => m.name == saved).firstOrNull;
+      if (mode == null) return;
+      userChose = true;
+      value = mode;
+    } catch (_) {
+      // Storage unavailable: keep the default.
+    }
   }
 
   /// The account's default look, unless the person chose one themselves.

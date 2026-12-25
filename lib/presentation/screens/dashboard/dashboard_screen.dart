@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../../core/api/api.dart';
 import '../../../core/api/session.dart';
 import '../../../core/format.dart';
+import '../../../core/app_version.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/photo_banner.dart';
@@ -674,57 +675,121 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildDrawer() {
     final user = Session.instance.user;
-    final items = <(IconData, String, String?)>[
-      (Icons.apps_rounded, 'All Services', null),
-      if (user?.isAdmin ?? false)
-        (Icons.admin_panel_settings_outlined, 'Admin Console', '/admin'),
-      (DPIcons.shieldCheck, 'Transaction Validation', '/transaction-validation'),
-      (Icons.gavel_rounded, 'My Disputes', '/user-disputes'),
-      (DPIcons.referral, 'Refer & Earn', '/referral'),
-      (Icons.stairs_rounded, 'Account Level', '/tiers'),
-      (Icons.storefront_rounded, 'Become an Agent', '/agent'),
-      (DPIcons.settings, 'App Settings', '/settings'),
-      (DPIcons.help, 'Help & Support', '/help'),
+    final sl = user?.isSierraLeone ?? false;
+    void open(String? route) {
+      Navigator.pop(context);
+      if (route == null) {
+        _onNavTap(2);
+      } else if (route == '/settings') {
+        _onNavTap(3);
+      } else {
+        _go(route);
+      }
+    }
+
+    // (icon, title, subtitle, route, colour)
+    final groups = <(String, List<(IconData, String, String, String?, Color)>)>[
+      ('Explore', [
+        (Icons.apps_rounded, 'All Services', 'Airtime, data, bills and more', null, DP.blue),
+        (Icons.stairs_rounded, 'Account Level', 'Your limits and how to raise them', '/tiers', DP.green),
+        (DPIcons.referral, 'Refer & Earn', 'Invite friends, earn rewards', '/referral', const Color(0xFFB7791F)),
+        (Icons.storefront_rounded, 'Become an Agent', 'Earn more on every sale', '/agent', const Color(0xFF7C3AED)),
+      ]),
+      ('Help & safety', [
+        (DPIcons.shieldCheck, 'Transaction Validation', 'Check a payment is genuine', '/transaction-validation', DP.navyIcon),
+        (Icons.gavel_rounded, 'My Disputes', 'Problems you reported', '/user-disputes', DP.red),
+        (DPIcons.help, 'Help & Support', 'Chat with our team', '/help', DP.green),
+      ]),
+      ('Account', [
+        if (user?.isAdmin ?? false)
+          (Icons.admin_panel_settings_outlined, 'Admin Console', 'Staff tools', '/admin', DP.navyIcon),
+        (DPIcons.settings, 'App Settings', 'Profile, security, PIN', '/settings', DP.inkSoft),
+      ]),
     ];
+
     return Drawer(
       backgroundColor: DP.surface,
-      width: 280,
-      shape: const RoundedRectangleBorder(),
+      width: 310,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(topRight: Radius.circular(28), bottomRight: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          // Header: navy-to-green with the logo mark, like the wallet card.
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 48, 20, 20),
-            color: DP.navy,
-            child: Row(
+            decoration: const BoxDecoration(gradient: DP.heroGradient),
+            child: Stack(
               children: [
-                DPAvatar(name: user?.fullName ?? '', size: 48),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.fullName ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                Positioned(
+                  right: -30,
+                  bottom: -34,
+                  child: Opacity(opacity: 0.14, child: DPLogoMark(size: 150)),
+                ),
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            DPWordmark(height: 22, light: true),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Close menu',
+                              onPressed: () => Navigator.pop(context),
+                              icon: const Icon(DPIcons.close, color: Colors.white),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        user?.email ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xB3FFFFFF),
-                          fontSize: 12.5,
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2),
+                              ),
+                              child: DPAvatar(name: user?.fullName ?? '', size: 52),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user?.fullName ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    user?.email ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Color(0xFFCFE0FF), fontSize: 12.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _headerChip(sl ? 'Sierra Leone' : 'Nigeria', Icons.place_rounded),
+                            if ((user?.tier ?? 0) > 0) _headerChip('Tier ${user!.tier}', Icons.workspace_premium_rounded),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -732,94 +797,137 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               children: [
-                for (var i = 0; i < items.length; i++)
-                  _drawerTile(
-                    items[i].$1,
-                    items[i].$2,
-                    selected: i == 0,
-                    onTap: () {
-                      Navigator.pop(context);
-                      final route = items[i].$3;
-                      if (route == null) {
-                        _onNavTap(2);
-                      } else if (route == '/settings') {
-                        _onNavTap(3);
-                      } else {
-                        _go(route);
-                      }
-                    },
+                for (final g in groups)
+                  if (g.$2.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 12, 8, 6),
+                      child: Text(
+                        g.$1.toUpperCase(),
+                        style: DP.tiny.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.9),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: DP.isDark ? Colors.white.withValues(alpha: 0.04) : DP.bg,
+                        borderRadius: BorderRadius.circular(DP.rXl),
+                        border: Border.all(color: DP.borderSoft),
+                      ),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < g.$2.length; i++) ...[
+                            if (i > 0) Divider(height: 1, indent: 62, color: DP.borderSoft),
+                            _drawerTile(g.$2[i].$1, g.$2[i].$2, g.$2[i].$3, g.$2[i].$5, onTap: () => open(g.$2[i].$4)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                const SizedBox(height: 10),
+                // Dark mode, right here (saved on this device).
+                Container(
+                  decoration: BoxDecoration(
+                    color: DP.isDark ? Colors.white.withValues(alpha: 0.04) : DP.bg,
+                    borderRadius: BorderRadius.circular(DP.rXl),
+                    border: Border.all(color: DP.borderSoft),
                   ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                  child: Divider(color: DP.border),
-                ),
-                _drawerTile(
-                  DPIcons.logout,
-                  'Logout',
-                  color: DP.red,
-                  onTap: () async {
-                    await Session.instance.logout();
-                    if (!context.mounted) return;
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      '/login',
-                      (_) => false,
-                    );
-                  },
+                  child: SwitchListTile(
+                    contentPadding: const EdgeInsets.fromLTRB(12, 2, 8, 2),
+                    value: DP.isDark,
+                    activeThumbColor: DP.green,
+                    onChanged: (on) => ThemeController.instance.setMode(on ? ThemeMode.dark : ThemeMode.light),
+                    secondary: _drawerIcon(DP.isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded, const Color(0xFF7C3AED)),
+                    title: Text('Dark mode', style: DP.bodyStrong.copyWith(fontSize: 14.5)),
+                  ),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Version 1.0.0', style: DP.caption),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: DP.red,
+                  side: BorderSide(color: DP.red.withValues(alpha: 0.45)),
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DP.rLg)),
+                ),
+                onPressed: () async {
+                  await Session.instance.logout();
+                  if (!context.mounted) return;
+                  Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+                },
+                icon: const Icon(DPIcons.logout),
+                label: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10, top: 4),
+              child: Text('Dalabapay · Version $kAppVersion', style: DP.caption.copyWith(fontSize: 12)),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _drawerTile(
-    IconData icon,
-    String title, {
-    bool selected = false,
-    Color? color,
-    required VoidCallback onTap,
-  }) {
-    final c = color ?? (selected ? DP.navyInk : DP.inkSoft);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: Material(
-        color: selected ? DP.blueTint : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: selected
-              ? BorderSide(color: DP.navyInk, width: 1.5)
-              : BorderSide.none,
+  Widget _headerChip(String label, IconData icon) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(DP.rPill),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: c, size: 21),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: c,
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: Colors.white),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      );
+
+  Widget _drawerIcon(IconData icon, Color color) => Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: DP.isDark ? 0.22 : 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 20, color: DP.isDark ? Color.lerp(color, Colors.white, 0.4) : color),
+      );
+
+  Widget _drawerTile(IconData icon, String title, String subtitle, Color color, {required VoidCallback onTap}) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(DP.rXl),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: [
+              _drawerIcon(icon, color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: DP.bodyStrong.copyWith(fontSize: 14.5)),
+                    const SizedBox(height: 1),
+                    Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: DP.caption.copyWith(fontSize: 12)),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Icon(DPIcons.chevronRight, color: DP.muted, size: 20),
+            ],
           ),
         ),
       ),
