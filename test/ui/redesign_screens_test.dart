@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:dalabapay/core/api/api.dart';
 import 'package:dalabapay/core/api/session.dart';
 import 'package:dalabapay/presentation/screens/admin/admin_dashboard_screen.dart';
+import 'package:dalabapay/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:dalabapay/presentation/screens/notifications/notifications_screen.dart';
 import 'package:dalabapay/presentation/screens/transactions/transactions_screen.dart';
 import 'package:dalabapay/ui/ui.dart';
