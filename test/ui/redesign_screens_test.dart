@@ -141,8 +141,9 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets('side menu${dark ? ' (dark)' : ''}', (tester) async {
-      await snap(tester, 'side_menu${dark ? '_dark' : ''}', () => const DashboardScreen(), size: const Size(390, 900), dark: dark);
-      final state = tester.state<ScaffoldState>(find.byType(Scaffold).first);
+      Session.instance.welcomePending = false;
+      await snap(tester, 'side_menu${dark ? '_dark' : ''}', () => const DashboardScreen(), size: const Size(390, 1000), dark: dark);
+      final state = tester.state<ScaffoldState>(find.descendant(of: find.byType(DashboardScreen), matching: find.byType(Scaffold)).first);
       state.openDrawer();
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
