@@ -51,6 +51,7 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
   final _tierDaily = {for (final t in ['1', '2', '3', '4']) t: TextEditingController()};
   final _tierMax = {for (final t in ['1', '2', '3', '4']) t: TextEditingController()};
   bool _notifyTransactions = true;
+  bool _qmoney = true;
   // International airtime: Le per ₦1 (empty = automatic) and margin %.
   final _intlRate = TextEditingController();
   final _intlMargin = TextEditingController();
@@ -100,6 +101,7 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
         _tierMax[t]!.text = v['maxBalance'] == null ? '' : _n(v['maxBalance']);
       }
       _notifyTransactions = asMap(s['adminNotify'])['transactions'] != false;
+      _qmoney = asMap(s['monime'])['qmoney'] != false;
       final intl = asMap(s['slInternational']);
       _intlRate.text = intl['rateLePerNaira'] == null ? '' : '${intl['rateLePerNaira']}';
       _intlMargin.text = _n(intl['marginPercent'] ?? 3);
@@ -136,6 +138,7 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
             },
         },
         'adminNotify': {'transactions': _notifyTransactions},
+        'monime': {'qmoney': _qmoney},
         'slInternational': {
           'rateLePerNaira': _intlRate.text.trim().isEmpty ? null : double.tryParse(_intlRate.text.trim()),
           'marginPercent': double.tryParse(_intlMargin.text.trim()) ?? 0,
@@ -234,6 +237,18 @@ class _AdminSlFundingPageState extends State<AdminSlFundingPage> {
                 onChanged: canEdit ? (v) => setLocal(() => _notifyTransactions = v) : null,
                 title: Text('Notify admins of every transaction', style: DP.bodyStrong),
                 subtitle: Text('Push to staff phones for each credit and debit. Alerts and new sign-ups always notify.', style: DP.caption),
+              ),
+            ),
+            StatefulBuilder(
+              builder: (context, setLocal) => SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _qmoney,
+                onChanged: canEdit ? (v) => setLocal(() => _qmoney = v) : null,
+                title: Text('Offer QMoney (Qcell)', style: DP.bodyStrong),
+                subtitle: Text(
+                  'Shows QMoney for instant Add Money and Withdraw through Monime. Turn off if Monime hasn\'t switched QMoney on for your account.',
+                  style: DP.caption,
+                ),
               ),
             ),
             const SizedBox(height: 6),
