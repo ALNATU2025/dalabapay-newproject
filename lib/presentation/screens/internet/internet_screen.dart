@@ -6,11 +6,12 @@ import 'package:flutter/services.dart';
 
 import '../../../core/api/api.dart';
 import '../../../core/api/catalog.dart';
-import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/offers.dart';
 import '../../widgets/payment_flow.dart';
+import '../../widgets/phone_network_card.dart';
 
 class InternetScreen extends StatefulWidget {
   const InternetScreen({super.key});
@@ -21,9 +22,9 @@ class InternetScreen extends StatefulWidget {
 
 class _InternetScreenState extends State<InternetScreen> {
   final _phoneController = TextEditingController();
-  String? _selectedNetwork;
+  String? _selectedNetwork = 'MTN';
   Plan? _selectedPlan;
-  String _planFilter = 'All plans';
+  String _planFilter = 'Best offers';
 
   Map<String, String> _networkIds = const {
     'MTN': 'mtn',
@@ -40,6 +41,7 @@ class _InternetScreenState extends State<InternetScreen> {
   void initState() {
     super.initState();
     _loadLookups();
+    _loadPlans();
   }
 
   Future<void> _loadLookups() async {
@@ -123,6 +125,38 @@ class _InternetScreenState extends State<InternetScreen> {
     return true;
   }
 
+  static final _sizeRe = RegExp(r'(\d+(?:\.\d+)?)\s*(TB|GB|MB)', caseSensitive: false);
+
+  /// "1.5GB" from the plan name, or null.
+  String? _size(Plan p) {
+    final m = _sizeRe.firstMatch(p.name);
+    return m == null ? null : '${m.group(1)}${m.group(2)!.toUpperCase()}';
+  }
+
+  /// Megabytes in the plan, for "best value".
+  double _mb(Plan p) {
+    final m = _sizeRe.firstMatch(p.name);
+    if (m == null) return 0;
+    final n = double.tryParse(m.group(1)!) ?? 0;
+    final u = m.group(2)!.toUpperCase();
+    return u == 'TB' ? n * 1024 * 1024 : u == 'GB' ? n * 1024 : n;
+  }
+
+  /// Cheapest per GB among plans of at least 1GB lasting 7 days or more.
+  Plan? get _bestValue {
+    final c = _plans.where((p) => _mb(p) >= 1024 && _days(p) >= 7 && p.price > 0).toList()
+      ..sort((a, b) => (a.price / _mb(a)).compareTo(b.price / _mb(b)));
+    return c.isEmpty ? null : c.first;
+  }
+
+  /// "Best offers": a short mix, cheapest per MB first.
+  List<Plan> get _bestOffers {
+    final c = _plans.where((p) => _mb(p) > 0 && p.price > 0).toList()
+      ..sort((a, b) => (a.price / _mb(a)).compareTo(b.price / _mb(b)));
+    final picked = c.take(6).toList()..sort((a, b) => a.price.compareTo(b.price));
+    return picked.isEmpty ? _plans.take(6).toList() : picked;
+  }
+
   void _openReview() {
     final phone = _phoneController.text.trim();
     if (_selectedNetwork == null || _selectedPlan == null) {
@@ -165,128 +199,61 @@ class _InternetScreenState extends State<InternetScreen> {
   @override
   Widget build(BuildContext context) {
     final phone = _phoneController.text.trim();
+    final best = _bestValue;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
             DPTopBar(
-              title: 'Buy data',
+              title: 'Data',
               actionLabel: 'History',
               onAction: () => Navigator.pushNamed(context, '/transactions'),
             ),
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const DPServiceBanner(
-                      title: 'Buy data bundles in seconds.',
-                      subtitle: 'Daily, weekly and monthly plans on every network.',
-                      icon: DPIcons.wifi,
-                      image: DPAssets.svcData,
-                      style: DPBannerStyle.ocean,
-                      tag: 'Data',
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'More streaming, scrolling and staying close.',
-                      style: DP.body.copyWith(color: DP.muted),
-                    ),
-                    const SizedBox(height: 18),
-                    DPChipRow(
-                      options: _networkIds.keys.toList(),
-                      selected: _selectedNetwork,
-                      height: 46,
-                      logos: true,
-                      onSelect: (name) {
-                        HapticFeedback.selectionClick();
-                        _selectNetwork(name);
+                    const OfferStrip('data'),
+                    PhoneNetworkCard(
+                      controller: _phoneController,
+                      network: _selectedNetwork,
+                      networks: _networkIds.keys.toList(),
+                      note: _selectedNetwork != null && phone.length >= 4 ? '$_selectedNetwork Nigeria' : null,
+                      onNetwork: _selectNetwork,
+                      onChanged: (v) {
+                        final g = guessNigerianNetwork(v);
+                        if (g != null && _networkIds.containsKey(g)) _selectNetwork(g);
+                        setState(() {});
                       },
                     ),
-                    const SizedBox(height: 20),
-                    const DPLabel('Phone number'),
-                    DPField(
-                      controller: _phoneController,
-                      hint: '0803 456 7890',
-                      keyboardType: TextInputType.phone,
-                      onChanged: (_) => setState(() {}),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(11),
-                      ],
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: DP.ink,
-                        letterSpacing: 0.4,
-                      ),
-                      suffix: IconButton(
-                        tooltip: 'Use my number',
-                        icon: Icon(DPIcons.contact, color: DP.muted),
-                        onPressed: () => setState(
-                          () => _phoneController.text =
-                              Session.instance.user?.phone ?? '',
-                        ),
-                      ),
+                    RecentNumbers(
+                      recent: _recent,
+                      current: phone,
+                      onPick: (c) {
+                        setState(() => _phoneController.text = c['phone']!);
+                        if (_networkIds.containsKey(c['network'])) _selectNetwork(c['network']);
+                      },
                     ),
-                    if (_recent.isNotEmpty) const SizedBox(height: 12),
-                    if (_recent.isNotEmpty)
-                    SizedBox(
-                      height: 40,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _recent.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) {
-                          final c = _recent[i];
-                          return DPChip(
-                            label: c['phone']!,
-                            selected: phone == c['phone'],
-                            height: 40,
-                            leading: Icon(
-                              DPIcons.history,
-                              size: 16,
-                              color: DP.muted,
-                            ),
-                            onTap: () {
-                              setState(() => _phoneController.text = c['phone']!);
-                              if (_networkIds.containsKey(c['network'])) {
-                                _selectNetwork(c['network']);
-                              }
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_selectedNetwork != null)
-                      _buildPlanSection()
-                    else
-                      const DPCard(
-                        child: DPEmptyState(
-                          icon: DPIcons.wifi,
-                          title: 'Choose a network',
-                          message:
-                              'Pick your network above to see available data plans.',
-                        ),
-                      ),
-                    if (_selectedPlan != null) ...[
-                      const SizedBox(height: 16),
-                      DPSummaryRow(
-                        'Selected plan',
-                        '${_selectedPlan!.name} · ${DP.naira(_selectedPlan!.price)}',
-                      ),
-                      const SizedBox(height: 8),
-                      WalletCommissionCard(
-                        amount: _selectedPlan!.price,
-                        service: 'data',
-                      ),
-                      const DPHelper(
-                        'Plans activate on the number entered. Double-check before continuing.',
-                      ),
+                    if (best != null && !_plansLoading) ...[
+                      const SizedBox(height: 12),
+                      _bestValueCard(best),
                     ],
+                    _buildPlanSection(),
+                    if (_selectedPlan != null) ...[
+                      const SizedBox(height: 12),
+                      WalletCommissionCard(amount: _selectedPlan!.price, service: 'data'),
+                    ],
+                    const PromoBanners('data', margin: EdgeInsets.only(top: 14)),
+                    const OfferSection('More for you'),
+                    const MoreForYou([
+                      MoreItem('Airtime', 'Instant top-up', DPIcons.phone, DP.navy, '/airtime'),
+                      MoreItem('Electricity', 'Prepaid tokens', DPIcons.bolt, DP.green, '/electricity'),
+                      MoreItem('Cable TV', 'DStv, GOtv, StarTimes', DPIcons.tv, Color(0xFFE8833A), '/cabletv'),
+                    ]),
                   ],
                 ),
               ),
@@ -294,55 +261,81 @@ class _InternetScreenState extends State<InternetScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: DPBottomAction(
-        child: DPButton(
-          label: _selectedPlan == null
-              ? 'Continue'
-              : 'Continue with ${_selectedPlan!.name}',
-          icon: DPIcons.forward,
-          onPressed: _openReview,
+      bottomNavigationBar: PayBar(
+        total: DP.naira(_selectedPlan?.price ?? 0, decimals: false),
+        label: 'Buy data',
+        onPressed: _openReview,
+      ),
+    );
+  }
+
+  Widget _bestValueCard(Plan p) {
+    final selected = _selectedPlan == p;
+    return Material(
+      key: const ValueKey('best-value'),
+      color: DP.amberBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(DP.rXl),
+        side: BorderSide(color: selected ? DP.green : DP.amberLine, width: selected ? 2 : 1),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(DP.rXl),
+        onTap: () => setState(() => _selectedPlan = p),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE8833A)),
+              child: const Icon(Icons.local_offer_rounded, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('BEST VALUE TODAY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Color(0xFFB4561A))),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text(_size(p) ?? p.name, style: DP.title.copyWith(fontSize: 22, fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 8),
+                  Text(DP.naira(p.price, decimals: false), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFFB4561A))),
+                ]),
+                if ((p.validity ?? '').isNotEmpty) Text('Valid for ${p.validity}', style: DP.caption.copyWith(fontSize: 11.5)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(color: const Color(0xFFE8833A), borderRadius: BorderRadius.circular(DP.rPill)),
+              child: Text(selected ? 'Selected' : 'Buy', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
+          ]),
         ),
       ),
     );
   }
 
   Widget _buildPlanSection() {
-    const filters = ['All plans', 'Daily', 'Weekly', 'Monthly'];
-    final plans = _plans.where(_matches).toList();
-    final rows = <Widget>[];
-    for (var i = 0; i < plans.length; i += 2) {
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _planCard(plans[i])),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: i + 1 < plans.length
-                      ? _planCard(plans[i + 1])
-                      : const SizedBox(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    const filters = ['Best offers', 'Daily', 'Weekly', 'Monthly', 'All plans'];
+    final best = _bestValue;
+    final plans = _planFilter == 'Best offers' ? _bestOffers : _plans.where(_matches).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle('Find your perfect plan'),
-        DPChipRow(
-          options: filters,
-          selected: _planFilter,
-          height: 40,
-          spacing: 8,
-          onSelect: (f) => setState(() => _planFilter = f),
+        OfferSection('Data plans', action: _selectedNetwork),
+        SizedBox(
+          height: 36,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: filters.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) => DPChip(
+              label: filters[i],
+              selected: _planFilter == filters[i],
+              height: 36,
+              onTap: () => setState(() => _planFilter = filters[i]),
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         if (_plansLoading)
           const DPLoading(padding: 24)
         else if (_plansError != null)
@@ -354,72 +347,31 @@ class _InternetScreenState extends State<InternetScreen> {
             message: 'Try another filter.',
           )
         else
-          ...rows,
-      ],
-    );
-  }
-
-  Widget _planCard(Plan plan) {
-    final isSelected = _selectedPlan == plan;
-    return Material(
-      color: isSelected ? DP.mint : DP.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(DP.rLg),
-        side: BorderSide(
-          color: isSelected ? DP.green : DP.border,
-          width: isSelected ? 1.4 : 1,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(DP.rLg),
-        onTap: () => setState(() => _selectedPlan = plan),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.98,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      plan.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w400,
-                        color: DP.ink,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isSelected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 18,
-                    color: DP.green,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                plan.validity ?? '',
-                style: DP.caption.copyWith(fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                DP.naira(plan.price, decimals: false),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: DP.green,
+              for (final p in plans)
+                AmountTile(
+                  key: ValueKey('plan-${p.code}'),
+                  main: _size(p) ?? p.name,
+                  sub: p.validity ?? '',
+                  price: DP.naira(p.price, decimals: false),
+                  tag: p == best ? 'Best value' : null,
+                  tagColor: const Color(0xFFE8833A),
+                  selected: _selectedPlan == p,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedPlan = p);
+                  },
                 ),
-              ),
             ],
           ),
-        ),
-      ),
+      ],
     );
   }
 }

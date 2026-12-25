@@ -12,6 +12,7 @@ import '../../../core/format.dart';
 import '../../../core/app_version.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../ui/ui.dart';
+import '../../widgets/offers.dart';
 import '../../widgets/photo_banner.dart';
 import '../../widgets/wallet_stack_card.dart';
 import '../../widgets/transaction_widgets.dart';
@@ -48,7 +49,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Welcome pop-up, once after logging in ("Kushe!" for Sierra Leone,
     // "Hello!" with airtime, data, cable TV and electricity for Nigeria).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || !Session.instance.welcomePending) return;
+      if (!mounted) return;
+      if (!Session.instance.welcomePending) {
+        // Offer pop-up from Admin → Offers (once a day per offer).
+        if (ModalRoute.of(context)?.isCurrent == true) await maybeShowPromoPopup(context);
+        return;
+      }
       Session.instance.welcomePending = false;
       await Future.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;

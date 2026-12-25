@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/api/api.dart';
+import '../../../core/api/catalog.dart';
 import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
+import '../../widgets/offers.dart';
 import '../../widgets/payment_flow.dart';
 import '../sierra_leone/sl_instant_topup.dart' show mobileMoneyLogo;
 
@@ -47,6 +49,39 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
 
   bool get _canContinue =>
       _recipientName != null && _amount > 0 && _amount <= _balance;
+
+  /// People you sent to recently: {phone, name}.
+  List<Map<String, String>> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    final r = await Catalog.recentRecipients('transfer_out');
+    if (!mounted) return;
+    setState(() => _recent = [
+          for (final t in r)
+            {
+              'phone': str(t['recipient']),
+              'name': str(asMap(t['metadata'])['recipientName']).isNotEmpty
+                  ? str(asMap(t['metadata'])['recipientName'])
+                  : str(t['description']).replaceFirst('Sent to ', ''),
+            },
+        ]);
+  }
+
+  void _pickRecent(Map<String, String> r) {
+    _phoneController.text = _country.localPhone(r['phone']!) ?? r['phone']!;
+    setState(() {
+      _mode = 0;
+      _recipientName = null;
+      _lookupError = null;
+    });
+    _lookup();
+  }
 
   @override
   void dispose() {
@@ -149,6 +184,64 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
     );
   }
 
+  Widget _recentRow() {
+    const colors = [DP.navy, DP.green, Color(0xFFE8833A), Color(0xFF6A4BD8), DP.navyIcon];
+    return SizedBox(
+      height: 78,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _recent.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (_, i) {
+          final r = _recent[i];
+          final parts = r['name']!.trim().split(RegExp(r'\s+'));
+          final initials = parts.take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
+          return InkWell(
+            key: ValueKey('recent-${r['phone']}'),
+            borderRadius: BorderRadius.circular(DP.rMd),
+            onTap: () => _pickRecent(r),
+            child: SizedBox(
+              width: 62,
+              child: Column(children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: colors[i % colors.length],
+                  child: Text(initials.isEmpty ? '?' : initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 6),
+                Text(parts.first, maxLines: 1, overflow: TextOverflow.ellipsis, style: DP.caption.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: DP.ink)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _hero() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(gradient: DP.heroGradient, borderRadius: BorderRadius.circular(DP.rXxl)),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('TO ANY DALABAPAY USER', style: TextStyle(color: Color(0xFF7CF0C1), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+            const SizedBox(height: 4),
+            const Text('Free and instant', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('Balance ${DP.naira(_balance)}', style: const TextStyle(color: Color(0xFFCFE0FF), fontSize: 13, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.14), border: Border.all(color: Colors.white24, width: 4)),
+          child: const Icon(Icons.send_rounded, color: Colors.white),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final over = _amount > _balance;
@@ -161,19 +254,25 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
         child: DPLogoLoader(size: 24, ring: false),
       ),
     );
+    const quick = [1000, 5000, 10000, 20000];
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
-            const DPTopBar(title: 'Send Money'),
+            DPTopBar(
+              title: 'Send money',
+              actionLabel: 'History',
+              onAction: () => Navigator.pushNamed(context, '/transactions'),
+            ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const OfferStrip('send'),
                     // Bank / mobile money transfers: Sierra Leone accounts only.
                     if (Session.instance.isSierraLeone) ...[
                     Text('Send to mobile money or a bank', style: DP.section),
@@ -188,18 +287,23 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    Text('Or send to a Dalabapay user', style: DP.section),
-                    const SizedBox(height: 12),
+                    ] else
+                      _hero(),
+                    if (_recent.isNotEmpty) ...[
+                      const OfferSection('Recent'),
+                      _recentRow(),
                     ],
+                    const OfferSection('Who are you sending to?'),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: DP.surface, borderRadius: BorderRadius.circular(DP.rXl), border: Border.all(color: DP.border)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     DPSegmented(
-                      options: const ['Phone Number', 'Email'],
+                      options: const ['Phone number', 'Email'],
                       index: _mode,
                       onChanged: _setMode,
                     ),
-                    const SizedBox(height: 20),
-                    DPLabel(
-                      byPhone ? 'Recipient Phone Number' : 'Recipient Email',
-                    ),
+                    const SizedBox(height: 12),
                     if (byPhone)
                       DPField(
                         key: const ValueKey('phone'),
@@ -251,29 +355,16 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                               child: DPAppear(
                                 child: Container(
                                   width: double.infinity,
-                                  padding:
-                                      const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                                  decoration: BoxDecoration(
-                                    color: DP.mint,
-                                    borderRadius:
-                                        BorderRadius.circular(DP.rMd),
-                                  ),
+                                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                                  decoration: BoxDecoration(color: DP.mint, borderRadius: BorderRadius.circular(DP.rMd)),
                                   child: Row(
                                     children: [
-                                      const Icon(
-                                        DPIcons.checkCircle,
-                                        color: DP.green,
-                                        size: 20,
-                                      ),
+                                      const Icon(DPIcons.checkCircle, color: DP.green, size: 20),
                                       const SizedBox(width: 10),
                                       Expanded(
                                         child: Text(
                                           _recipientName!.toUpperCase(),
-                                          style: const TextStyle(
-                                            color: DP.green,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13.5,
-                                          ),
+                                          style: const TextStyle(color: DP.green, fontWeight: FontWeight.w700, fontSize: 13.5),
                                         ),
                                       ),
                                     ],
@@ -285,39 +376,67 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
                     ),
                     if (_lookupError != null)
                       DPHelper(_lookupError!, color: DP.red, icon: DPIcons.alert),
-                    const SizedBox(height: 18),
-                    const DPLabel('Amount'),
-                    DPField(
-                      controller: _amountController,
-                      hint: '0.00',
-                      prefixText: '${DP.currencySymbol}  ',
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
+                      ]),
+                    ),
+                    const OfferSection('Amount'),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: DP.surface, borderRadius: BorderRadius.circular(DP.rXl), border: Border.all(color: DP.border)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        TextField(
+                          key: const ValueKey('amount'),
+                          controller: _amountController,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+                          onChanged: (_) => setState(() {}),
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
+                          decoration: InputDecoration(
+                            prefixText: '${DP.currencySymbol} ',
+                            prefixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
+                            hintText: '0.00',
+                            hintStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DP.faint),
+                            border: InputBorder.none,
+                            isDense: true,
+                            errorText: over ? 'This is more than your wallet balance' : null,
+                          ),
                         ),
-                      ],
-                      onChanged: (_) => setState(() {}),
-                      errorText:
-                          over ? 'This is more than your wallet balance' : null,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: DP.ink,
-                        fontWeight: FontWeight.w600,
-                      ),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          for (var i = 0; i < quick.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: DPChip(
+                                label: DP.naira(quick[i], decimals: false),
+                                selected: _amount == quick[i],
+                                height: 36,
+                                onTap: () => setState(() => _amountController.text = '${quick[i]}'),
+                              ),
+                            ),
+                          ],
+                        ]),
+                        const SizedBox(height: 8),
+                        Row(children: [
+                          Expanded(child: Text('Balance ${DP.naira(_balance)}', style: DP.caption.copyWith(fontSize: 11.5))),
+                          Text('Fee ${DP.naira(0, decimals: false)} · instant', style: DP.caption.copyWith(fontSize: 11.5, color: DP.green, fontWeight: FontWeight.w700)),
+                        ]),
+                      ]),
                     ),
-                    DPHelper(
-                      'Wallet balance: ${DP.naira(_balance)}  ·  No transfer fee',
-                    ),
-                    const SizedBox(height: 18),
-                    const DPLabel('Add Note (Optional)'),
+                    const SizedBox(height: 12),
                     DPField(
                       controller: _noteController,
-                      hint: 'Enter a note...',
+                      hint: 'Add a note (optional)',
                       maxLength: 60,
-                      maxLines: 3,
                     ),
+                    const PromoBanners('send', margin: EdgeInsets.only(top: 14)),
+                    if (!Session.instance.isSierraLeone)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Row(children: [
+                          Icon(DPIcons.bank, size: 16, color: DP.muted),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('Transfers to other banks are coming soon.', style: DP.caption)),
+                        ]),
+                      ),
                   ],
                 ),
               ),
@@ -325,25 +444,11 @@ class _SendMoneyScreenState extends State<SendMoneyScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: DPBottomAction(
-        footnote: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(DPIcons.shieldCheck, size: 16, color: DP.navyIcon),
-            SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                'Your money is safe and secure with Dalabapay',
-                style: DP.caption,
-              ),
-            ),
-          ],
-        ),
-        child: DPButton(
-          label: 'Continue',
-          loading: _lookingUp,
-          onPressed: _canContinue ? _continue : null,
-        ),
+      bottomNavigationBar: PayBar(
+        total: DP.naira(_amount),
+        caption: 'You send',
+        label: _lookingUp ? 'Checking…' : 'Continue',
+        onPressed: _canContinue && !_lookingUp ? _continue : null,
       ),
     );
   }

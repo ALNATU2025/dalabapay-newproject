@@ -13,6 +13,7 @@ import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
+import '../../widgets/offers.dart';
 import '../../widgets/payment_flow.dart';
 import '../../widgets/provider_tiles.dart';
 
@@ -296,6 +297,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const OfferStrip('cable'),
                     const DPServiceBanner(
                       title: 'Pay, renew or activate your subscription in seconds.',
                       subtitle: 'DStv, GOtv, StarTimes and Showmax.',
@@ -309,6 +311,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
                       'Your shows, right on time. Renew or change your package.',
                       style: DP.body.copyWith(color: DP.muted),
                     ),
+                    const PromoBanners('cable', margin: EdgeInsets.only(top: 14)),
                     const SizedBox(height: 20),
                     const DPLabel('TV provider'),
                     if (_providers.isEmpty)

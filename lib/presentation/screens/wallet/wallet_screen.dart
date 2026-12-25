@@ -13,7 +13,7 @@ import '../../../core/api/api.dart';
 import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
-import '../../widgets/photo_banner.dart';
+import '../../widgets/offers.dart';
 import 'bank_topup_screen.dart';
 
 /// Test mode only: pretends a bank transfer arrived (POST /api/dev/simulate-transfer).
@@ -118,10 +118,11 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
         ),
         const SizedBox(height: 16),
       ],
-      Text(
-        'Enter the amount you want to add and your PIN. We\'ll show you our ${str(a['bankName'])} account to send it to.',
-        style: DP.body.copyWith(color: DP.muted, fontSize: 14),
-      ),
+      _steps([
+        ('Enter amount', 'and your PIN'),
+        ('Transfer', 'to our ${str(a['bankName']).isEmpty ? 'bank' : str(a['bankName'])} account'),
+        ('We confirm', 'and credit you'),
+      ]),
       const SizedBox(height: 18),
       _buildAmountInput(),
       const SizedBox(height: 18),
@@ -226,23 +227,10 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (!_manual) ...[
-                      const PhotoBanner(
-                        key: ValueKey('topup-banner'),
-                        tag: 'Add money',
-                        title: 'Fund your wallet\nin seconds',
-                        subtitle: 'Transfer from any Nigerian bank app. Credited automatically.',
-                        cta: null,
-                        photo: 'assets/images/banner_wow.jpg',
-                        photoAlignment: Alignment(0, -0.5),
-                        colors: [Color(0xFF032A1F), Color(0xFF07734F)],
-                        accent: Color(0xFF6EE7B7),
-                        chip: 'Automatic',
-                        chipIcon: Icons.bolt_rounded,
-                        height: 150,
-                      ),
-                      const SizedBox(height: 18),
-                    ],
+                    const OfferStrip('addMoney'),
+                    _heroBalance(),
+                    const PromoBanners('addMoney', margin: EdgeInsets.only(top: 12)),
+                    const SizedBox(height: 16),
                     if (_manual) ..._manualForm()
                     // Kuda: the customer's own account number is all they need.
                     else if (_wallet['accountNumberOnly'] == true) ...[
@@ -328,6 +316,63 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
         ),
       ),
     );
+  }
+
+  /// Balance card at the top of the screen.
+  Widget _heroBalance() {
+    final balance = Session.instance.user?.balance ?? toDouble(_wallet['balance']);
+    return Container(
+      key: const ValueKey('add-money-hero'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+      decoration: BoxDecoration(gradient: DP.heroGradient, borderRadius: BorderRadius.circular(DP.rXxl)),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('WALLET BALANCE', style: TextStyle(color: Color(0xFFCFE0FF), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(DP.naira(balance), style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+            ),
+            const SizedBox(height: 4),
+            const Text('Top up from any Nigerian bank app', style: TextStyle(color: Color(0xFF7CF0C1), fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.14), border: Border.all(color: Colors.white24, width: 4)),
+          child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+        ),
+      ]),
+    );
+  }
+
+  /// Three numbered steps in a row.
+  Widget _steps(List<(String, String)> steps) {
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < steps.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: DP.surface, borderRadius: BorderRadius.circular(DP.rLg), border: Border.all(color: DP.border)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              CircleAvatar(
+                radius: 11,
+                backgroundColor: DP.green.withValues(alpha: 0.14),
+                child: Text('${i + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: DP.green)),
+              ),
+              const SizedBox(height: 6),
+              Text(steps[i].$1, style: DP.bodyStrong.copyWith(fontSize: 12.5)),
+              Text(steps[i].$2, style: DP.caption.copyWith(fontSize: 11)),
+            ]),
+          ),
+        ),
+      ],
+    ]);
   }
 
   Widget _buildDedicatedAccount() {
@@ -466,48 +511,50 @@ class _WalletTopUpScreenState extends State<WalletTopUpScreen> {
 
   Widget _buildAmountInput() {
     const quick = [1000, 2000, 5000, 10000];
-    final labels = quick.map((a) => DP.naira(a, decimals: false)).toList();
     final current = int.tryParse(_amountController.text.trim());
-    final sel = current == null || !quick.contains(current)
-        ? null
-        : DP.naira(current, decimals: false);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const DPLabel('Amount'),
-        DPField(
-          controller: _amountController,
-          hint: '0.00',
-          prefixText: '₦  ',
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onChanged: (_) => setState(() {}),
-          style: TextStyle(
-            fontSize: 16,
-            color: DP.ink,
-            fontWeight: FontWeight.w600,
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: DP.surface, borderRadius: BorderRadius.circular(DP.rXl), border: Border.all(color: DP.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Amount', style: DP.caption.copyWith(fontWeight: FontWeight.w600)),
+          TextField(
+            key: const ValueKey('topup-amount'),
+            controller: _amountController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: (_) => setState(() {}),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
+            decoration: InputDecoration(
+              prefixText: '₦ ',
+              prefixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: DP.ink),
+              hintText: '0',
+              hintStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: DP.faint),
+              border: InputBorder.none,
+              isDense: true,
+            ),
           ),
-        ),
-        DPHelper('Minimum ${DP.naira(_minFunding, decimals: false)} · Maximum ${DP.naira(_maxFunding, decimals: false)}'),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (var i = 0; i < labels.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: DPChip(
-                  label: labels[i],
-                  selected: sel == labels[i],
-                  height: 40,
-                  onTap: () => setState(
-                    () => _amountController.text = quick[i].toString(),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (var i = 0; i < quick.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: DPChip(
+                    label: DP.naira(quick[i], decimals: false),
+                    selected: current == quick[i],
+                    height: 38,
+                    onTap: () => setState(() => _amountController.text = quick[i].toString()),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
-        ),
-      ],
+          ),
+          const SizedBox(height: 8),
+          Text('Minimum ${DP.naira(_minFunding, decimals: false)} · Maximum ${DP.naira(_maxFunding, decimals: false)}', style: DP.caption.copyWith(fontSize: 11.5)),
+        ],
+      ),
     );
   }
 

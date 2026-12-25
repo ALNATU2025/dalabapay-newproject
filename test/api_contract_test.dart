@@ -586,6 +586,25 @@ void main() {
     }));
     expect(sent['sent'], 1);
 
+    // AdminOffersPage, then the offers the screens show (OfferStrip, PromoBanners, pop-up)
+    final adminOffers = asMap(await api.get('/api/admin/offers', query: {'country': 'NG'}));
+    expect(adminOffers.keys, containsAll(['strips', 'banners', 'popup']));
+    await api.put('/api/admin/offers', {
+      'country': 'NG',
+      'strips': {
+        'airtime': {'text': 'Top up 2 numbers today', 'route': '/airtime', 'active': true},
+        'data': {'text': '', 'route': '', 'active': false},
+      },
+      'banners': [
+        {'id': 'b1', 'title': 'Weekend data deals', 'subtitle': 'Offer', 'cta': 'Buy data', 'route': '/data', 'tone': 'green', 'icon': 'wifi', 'screens': ['airtime', 'data'], 'active': true, 'imageId': null},
+      ],
+      'popup': {'id': 'p1', 'active': true, 'title': 'No service fee', 'message': 'Renew now', 'buttonLabel': 'Renew', 'route': '/cabletv', 'icon': 'tv', 'imageId': null, 'endsAt': DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String()},
+    });
+    final live = asMap(await api.get('/api/offers'));
+    expect(asMap(asMap(live['strips'])['airtime'])['text'], 'Top up 2 numbers today');
+    expect(asList(live['banners']).length, 1);
+    expect(asMap(live['popup'])['title'], 'No service fee');
+
     // AdminNotificationsPage
     final alerts = asMap(await api.get('/api/admin/alerts', query: {'type': 'new_user', 'page': 1}));
     final al = AdminAlert.fromJson(itemsOf(alerts).first);

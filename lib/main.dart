@@ -35,6 +35,7 @@ import 'presentation/screens/admin/admin_sl_funding_page.dart';
 import 'presentation/screens/admin/admin_ng_tiers_page.dart';
 import 'presentation/screens/admin/admin_agents_page.dart';
 import 'presentation/screens/admin/admin_scheduled_notifications_page.dart';
+import 'presentation/screens/admin/admin_offers_page.dart';
 import 'presentation/screens/agent/agent_screen.dart';
 import 'presentation/screens/legal/legal_screen.dart';
 import 'presentation/screens/admin/admin_service_commission_page.dart';
@@ -256,6 +257,7 @@ class DalabapayApp extends StatelessWidget {
     '/admin/verify': (_) => const AdminVerifyPaymentPage(),
     '/admin/send-notification': (_) => const AdminSendNotificationPage(),
     '/admin/scheduled-notifications': (_) => const AdminScheduledNotificationsPage(),
+    '/admin/offers': (_) => const AdminOffersPage(),
     '/admin/alerts': (_) => const AdminNotificationsPage(),
     '/admin/control': (_) => const AdminControlPage(),
     '/admin/vtpass': (_) => const VtpassSettingsDashboard(),

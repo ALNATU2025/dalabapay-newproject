@@ -1,5 +1,5 @@
 // lib/presentation/screens/airtime/airtime_screen.dart
-// Network, phone, amount → review → POST /api/services/airtime.
+// Phone (network badge), amount tiles, offers → review → POST /api/services/airtime.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,7 +8,9 @@ import '../../../core/api/catalog.dart';
 import '../../../core/api/session.dart';
 import '../../../core/format.dart';
 import '../../../ui/ui.dart';
+import '../../widgets/offers.dart';
 import '../../widgets/payment_flow.dart';
+import '../../widgets/phone_network_card.dart';
 
 class AirtimeScreen extends StatefulWidget {
   const AirtimeScreen({super.key});
@@ -22,7 +24,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
   final _amountController = TextEditingController();
   String? _selectedNetwork = 'MTN';
 
-  static const List<int> _quickAmounts = [500, 1000, 2000, 3000, 5000, 10000];
+  static const List<int> _quickAmounts = [100, 200, 500, 1000, 2000, 5000];
 
   /// name → id ("MTN" → "mtn") from GET /api/services/networks.
   Map<String, String> _networkIds = const {
@@ -131,13 +133,8 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
   @override
   Widget build(BuildContext context) {
     final amount = double.tryParse(_amountController.text) ?? 0;
-    final quick =
-        _quickAmounts.map((a) => DP.naira(a, decimals: false)).toList();
-    final selectedQuick = _quickAmounts.contains(amount.toInt()) &&
-            amount == amount.roundToDouble()
-        ? DP.naira(amount.toInt(), decimals: false)
-        : null;
     final phone = _phoneController.text.trim();
+    final quick = amount == amount.roundToDouble() ? amount.toInt() : -1;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -145,129 +142,83 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
         child: Column(
           children: [
             DPTopBar(
-              title: 'Buy airtime',
+              title: 'Airtime',
               actionLabel: 'History',
               onAction: () => Navigator.pushNamed(context, '/transactions'),
             ),
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-const DPServiceBanner(
-                      title: 'Top up airtime in seconds.',
-                      subtitle: 'MTN, Airtel, Glo and 9mobile — any Nigerian number.',
-                      icon: DPIcons.smartphone,
-                      image: DPAssets.svcAirtime,
-                      style: DPBannerStyle.navy,
-                      tag: 'Airtime',
-                    ),
-                    const SizedBox(height: 20),
-                    const SectionTitle('Choose network'),
-                    DPChipRow(
-                      options: _networkIds.keys.toList(),
-                      selected: _selectedNetwork,
-                      height: 46,
-                      logos: true,
-                      onSelect: (name) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedNetwork = name);
-                      },
-                    ),
-                    const SizedBox(height: 22),
-                    const DPLabel('Phone number'),
-                    DPField(
+                    const OfferStrip('airtime'),
+                    PhoneNetworkCard(
                       controller: _phoneController,
-                      hint: '0803 456 7890',
-                      keyboardType: TextInputType.phone,
-                      onChanged: (val) {
-                        _autoDetectNetwork(val);
+                      network: _selectedNetwork,
+                      networks: _networkIds.keys.toList(),
+                      note: _selectedNetwork != null && phone.length >= 4
+                          ? '$_selectedNetwork Nigeria${phone == (Session.instance.user?.phone ?? '') ? ' · my number' : ''}'
+                          : null,
+                      onNetwork: (n) => setState(() => _selectedNetwork = n),
+                      onChanged: (v) {
+                        _autoDetectNetwork(v);
                         setState(() {});
                       },
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(11),
+                    ),
+                    RecentNumbers(
+                      recent: _recent,
+                      current: phone,
+                      onPick: (c) => setState(() {
+                        _phoneController.text = c['phone']!;
+                        if (_networkIds.containsKey(c['network'])) _selectedNetwork = c['network'];
+                      }),
+                    ),
+                    const OfferSection('Top up airtime', action: 'Instant'),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 1.55,
+                      children: [
+                        for (final a in _quickAmounts)
+                          AmountTile(
+                            key: ValueKey('amount-$a'),
+                            main: DP.naira(a, decimals: false),
+                            tag: a == 1000 ? 'Popular' : null,
+                            selected: quick == a,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _amountController.text = '$a');
+                            },
+                          ),
                       ],
-                      style: TextStyle(
-                        fontSize: 17,
-                        color: DP.ink,
-                        letterSpacing: 0.4,
-                      ),
-                      suffix: IconButton(
-                        tooltip: 'Use my number',
-                        icon: Icon(DPIcons.contact, color: DP.muted),
-                        onPressed: () => setState(() {
-                          final mine = Session.instance.user?.phone ?? '';
-                          _phoneController.text = mine;
-                          _autoDetectNetwork(mine);
-                        }),
-                      ),
                     ),
-                    if (_selectedNetwork != null && phone.length >= 4)
-                      DPHelper('$_selectedNetwork Nigeria'),
-                    if (_recent.isNotEmpty) const SizedBox(height: 14),
-                    if (_recent.isNotEmpty)
-                    SizedBox(
-                      height: 40,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _recent.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (_, i) {
-                          final c = _recent[i];
-                          return DPChip(
-                            label: c['phone']!,
-                            selected: phone == c['phone'],
-                            height: 40,
-                            leading: Icon(
-                              DPIcons.history,
-                              size: 16,
-                              color: DP.muted,
-                            ),
-                            onTap: () => setState(() {
-                              _phoneController.text = c['phone']!;
-                              if (_networkIds.containsKey(c['network'])) {
-                                _selectedNetwork = c['network'];
-                              }
-                            }),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    const SectionTitle('Quick amounts'),
-                    DPChipGrid(
-                      options: quick,
-                      selected: selectedQuick,
-                      height: 46,
-                      onSelect: (label) {
-                        final i = quick.indexOf(label);
-                        if (i >= 0) {
-                          setState(() => _amountController.text =
-                              _quickAmounts[i].toString());
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    const DPLabel('Amount'),
+                    const SizedBox(height: 12),
                     DPField(
                       controller: _amountController,
-                      hint: '0.00',
-                      prefixText: '₦',
+                      hint: 'Other amount',
+                      prefixText: '₦ ',
                       keyboardType: TextInputType.number,
                       onChanged: (_) => setState(() {}),
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      style: TextStyle(fontSize: 17, color: DP.ink),
+                      style: TextStyle(fontSize: 17, color: DP.ink, fontWeight: FontWeight.w600),
                     ),
                     DPHelper(_limit.describe(DP.naira)),
-                    const SizedBox(height: 20),
-                    WalletCommissionCard(amount: amount, service: 'airtime'),
-                    const SizedBox(height: 14),
-                    const DPBanner(
-                      'Commission goes to your earnings, not your wallet balance. Review the final amount before paying.',
-                    ),
+                    if (amount > 0) ...[
+                      const SizedBox(height: 12),
+                      WalletCommissionCard(amount: amount, service: 'airtime'),
+                    ],
+                    const PromoBanners('airtime', margin: EdgeInsets.only(top: 14)),
+                    const OfferSection('More for you'),
+                    const MoreForYou([
+                      MoreItem('Data', 'Daily to monthly bundles', DPIcons.wifi, DP.navy, '/data'),
+                      MoreItem('International', 'Airtime abroad', DPIcons.globe, DP.green, '/international-airtime'),
+                      MoreItem('Electricity', 'Prepaid tokens', DPIcons.bolt, Color(0xFFE8833A), '/electricity'),
+                    ]),
                   ],
                 ),
               ),
@@ -275,12 +226,10 @@ const DPServiceBanner(
           ],
         ),
       ),
-      bottomNavigationBar: DPBottomAction(
-        child: DPButton(
-          label: 'Continue to review',
-          icon: DPIcons.forward,
-          onPressed: _openReview,
-        ),
+      bottomNavigationBar: PayBar(
+        total: DP.naira(amount, decimals: amount != amount.roundToDouble()),
+        label: 'Buy airtime',
+        onPressed: _openReview,
       ),
     );
   }
