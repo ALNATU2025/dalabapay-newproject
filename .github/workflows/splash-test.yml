@@ -1,0 +1,42 @@
+# Test APKs for the splash screen on the Galaxy A55 (not for release).
+# A: Impeller with OpenGL ES instead of Vulkan.  B: Impeller switched off.
+# Both hold the splash for 10 seconds.
+name: splash-test
+on:
+  push:
+    branches: [splash-test]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        variant: [A-opengles, B-impeller-off]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Renderer setting
+        shell: bash
+        run: |
+          f=android/app/src/main/AndroidManifest.xml
+          if [ "${{ matrix.variant }}" = "A-opengles" ]; then
+            meta='<meta-data android:name="io.flutter.embedding.android.ImpellerBackend" android:value="opengles" />'
+          else
+            meta='<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />'
+          fi
+          sed -i "s#<meta-data\s*android:name=\"flutterEmbedding\"#$meta\n        <meta-data android:name=\"flutterEmbedding\"#" $f
+          grep -n "Impeller" $f
+      - name: Build APK
+        run: flutter build apk --release --target-platform android-arm64 --dart-define=SPLASH_SECONDS=10
+      - run: cp build/app/outputs/flutter-apk/app-release.apk dalabapay-splash-${{ matrix.variant }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: splash-${{ matrix.variant }}
+          path: dalabapay-splash-${{ matrix.variant }}.apk
