@@ -31,7 +31,7 @@ jobs:
           else
             meta='<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />'
           fi
-          sed -i "s#<meta-data\s*android:name=\"flutterEmbedding\"#$meta\n        <meta-data android:name=\"flutterEmbedding\"#" $f
+          sed -i "s#</application>#    $meta\n    </application>#" $f
           grep -n "Impeller" $f
       - name: Build APK
         run: flutter build apk --release --target-platform android-arm64 --dart-define=SPLASH_SECONDS=10
