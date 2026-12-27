@@ -116,7 +116,10 @@ class _SplashScreenState extends State<SplashScreen>
     // (it is the loader) while the session is checked.
     return Scaffold(
       backgroundColor: const Color(0xFF03060F),
+      // StackFit.expand: fill the whole screen. Without it the splash is only
+      // as wide as its widest line of text (it showed at ~70% width on phones).
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Positioned.fill(child: E2Backdrop()),
           LayoutBuilder(
