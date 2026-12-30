@@ -16,13 +16,7 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
+class _SplashScreenState extends State<SplashScreen> {
   /// 1.5 s at least (longer if the session check takes longer). A test build can hold it longer to inspect it:
   /// `flutter build apk --dart-define=SPLASH_SECONDS=10`.
   static const _testSeconds = int.fromEnvironment('SPLASH_SECONDS');
@@ -33,12 +27,6 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
     _checkRouteAfterSplash();
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
   }
 
   /// Saved login → unlock with PIN; first launch → onboarding; else login.
@@ -94,32 +82,35 @@ class _SplashScreenState extends State<SplashScreen>
         body: Center(child: DPLogoMark(size: 56)),
       );
     }
-    // App: the logo gently pulsing on the brand colour (the same colour as
-    // the phone's own start-up screen, so the hand-over is seamless).
+    // App: the logo with a ring spinning around it, on the brand colour
+    // (the same colour as the phone's own start-up screen).
     return Scaffold(
       backgroundColor: splashColor,
       body: SizedBox.expand(
         child: Center(
-          child: AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, child) {
-              final t = Curves.easeInOut.transform(_pulse.value);
-              return Opacity(
-                opacity: 0.75 + 0.25 * t,
-                child: Transform.scale(scale: 0.92 + 0.12 * t, child: child),
-              );
-            },
-            child: Container(
-              key: const ValueKey('splash-logo'),
-              width: 104,
-              height: 104,
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.35), blurRadius: 36, spreadRadius: 2)],
-              ),
-              child: const DPLogoMark(size: 68),
+          child: SizedBox(
+            key: const ValueKey('splash-spinner'),
+            width: 132,
+            height: 132,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 4,
+                    strokeCap: StrokeCap.round,
+                    color: Color(0xFF10B981),
+                    backgroundColor: Color(0x26FFFFFF),
+                  ),
+                ),
+                Container(
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
+                  child: const DPLogoMark(size: 64),
+                ),
+              ],
             ),
           ),
         ),
