@@ -1,6 +1,7 @@
 // lib/ui/dp_logo_loader.dart
 // The app's loading indicator: the Dalabapay mark in the middle with a
 // green ring spinning around it (just the ring when it is tiny).
+// ring: false gives the logo alone with its chevrons lighting up (splash).
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
@@ -16,7 +17,7 @@ class DPLogoLoader extends StatefulWidget {
   /// Overall size (ring included).
   final double size;
 
-  /// Show the logo inside the spinning ring. Defaults to on for sizes of 32 and up.
+  /// false: the logo alone, chevrons lighting up, no ring (the splash).
   final bool? ring;
 
   /// White disc behind the mark, for use on coloured buttons.
@@ -31,7 +32,27 @@ class DPLogoLoader extends StatefulWidget {
 }
 
 class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: _chevrons ? 1500 : 900),
+  );
+
+  /// ring: false → the logo alone, its three chevrons lighting up one after
+  /// another (the splash and small inline spots). Otherwise the logo with a
+  /// green ring spinning around it.
+  bool get _chevrons => widget.ring == false;
+
+  static const _layers = [
+    'assets/images/logo_mark_top.png',
+    'assets/images/logo_mark_mid.png',
+    'assets/images/logo_mark_bot.png',
+  ];
+
+  // 0 → 1 → 0 bump over the first 45% of the cycle, flat after.
+  static double _bump(double t) {
+    if (t < 0 || t > 0.45) return 0;
+    return math.sin(t / 0.45 * math.pi);
+  }
 
   @override
   void initState() {
@@ -55,8 +76,50 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
     });
   }
 
+  Widget _chevronMark(BuildContext context, double s) {
+    final still = DPMotion.reduced(context) || !_loop;
+    final markH = s * (widget.disc ? 0.66 : 0.9);
+    final markW = markH * 404 / 512;
+    return Semantics(
+      label: widget.semanticLabel,
+      liveRegion: true,
+      child: SizedBox(
+        width: s,
+        height: s,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final v = still ? 0.2 : _c.value;
+            return Stack(alignment: Alignment.center, children: [
+              if (widget.disc)
+                Container(width: s, height: s, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+              SizedBox(
+                width: markW,
+                height: markH,
+                child: Stack(children: [
+                  for (var i = 0; i < 3; i++)
+                    Builder(builder: (_) {
+                      final b = still ? 1.0 : _bump((v - i * 0.16) % 1.0);
+                      return Transform.translate(
+                        offset: Offset(0, markH * 0.07 * b),
+                        child: Opacity(
+                          opacity: still ? 1 : 0.35 + 0.65 * b,
+                          child: Image.asset(_layers[i], width: markW, height: markH, fit: BoxFit.contain, gaplessPlayback: true, errorBuilder: (_, __, ___) => const SizedBox()),
+                        ),
+                      );
+                    }),
+                ]),
+              ),
+            ]);
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _build(BuildContext context, double s) {
-    final ring = widget.ring ?? s >= 32;
+    if (_chevrons) return _chevronMark(context, s);
+    final ring = s >= 32;
     final still = DPMotion.reduced(context) || !_loop;
     final markH = s * 0.5;
     final markW = markH * 404 / 512;
