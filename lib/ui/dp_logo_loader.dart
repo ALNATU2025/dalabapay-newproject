@@ -1,13 +1,13 @@
 // lib/ui/dp_logo_loader.dart
-// The app's loading indicator: the Dalabapay mark with its three chevrons
-// lighting up one after another, flowing downward, inside a spinning
-// green → blue ring.
+// The app's loading indicator: the Dalabapay mark in the middle with a
+// green ring spinning around it (just the ring when it is tiny).
 import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import 'dp_logo.dart';
 import 'dp_motion.dart';
 
 final bool _loop = kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST');
@@ -16,7 +16,7 @@ class DPLogoLoader extends StatefulWidget {
   /// Overall size (ring included).
   final double size;
 
-  /// Spinning ring around the mark. Defaults to on for sizes of 32 and up.
+  /// Show the logo inside the spinning ring. Defaults to on for sizes of 32 and up.
   final bool? ring;
 
   /// White disc behind the mark, for use on coloured buttons.
@@ -31,13 +31,7 @@ class DPLogoLoader extends StatefulWidget {
 }
 
 class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
-
-  static const _layers = [
-    'assets/images/logo_mark_top.png',
-    'assets/images/logo_mark_mid.png',
-    'assets/images/logo_mark_bot.png',
-  ];
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
 
   @override
   void initState() {
@@ -49,12 +43,6 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
   void dispose() {
     _c.dispose();
     super.dispose();
-  }
-
-  // 0 → 1 → 0 bump over the first 45% of the cycle, flat after.
-  static double _bump(double t) {
-    if (t < 0 || t > 0.45) return 0;
-    return math.sin(t / 0.45 * math.pi);
   }
 
   @override
@@ -70,7 +58,7 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
   Widget _build(BuildContext context, double s) {
     final ring = widget.ring ?? s >= 32;
     final still = DPMotion.reduced(context) || !_loop;
-    final markH = s * (ring ? 0.56 : (widget.disc ? 0.66 : 0.9));
+    final markH = s * 0.5;
     final markW = markH * 404 / 512;
 
     return Semantics(
@@ -83,6 +71,7 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
           animation: _c,
           builder: (context, _) {
             final v = still ? 0.2 : _c.value;
+            final stroke = math.max(2.0, s * 0.06);
             return Stack(
               alignment: Alignment.center,
               children: [
@@ -92,37 +81,22 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
                     height: s,
                     decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
                   ),
-                if (ring)
-                  Transform.rotate(
-                    angle: v * 2 * math.pi,
-                    child: CustomPaint(size: Size.square(s), painter: _RingPainter(stroke: math.max(2.0, s * 0.055))),
-                  ),
-                SizedBox(
-                  width: markW,
-                  height: markH,
-                  child: Stack(
-                    children: [
-                      for (var i = 0; i < 3; i++)
-                        Builder(builder: (_) {
-                          final b = still ? 1.0 : _bump((v - i * 0.16) % 1.0);
-                          return Transform.translate(
-                            offset: Offset(0, markH * 0.07 * b),
-                            child: Opacity(
-                              opacity: still ? 1 : 0.35 + 0.65 * b,
-                              child: Image.asset(
-                                _layers[i],
-                                width: markW,
-                                height: markH,
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, __, ___) => const SizedBox(),
-                              ),
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
+                // Faint full track, then the green arc spinning around it.
+                CustomPaint(size: Size.square(s), painter: _RingPainter(stroke: stroke, track: true)),
+                Transform.rotate(
+                  angle: v * 2 * math.pi,
+                  child: CustomPaint(size: Size.square(s), painter: _RingPainter(stroke: stroke)),
                 ),
+                // The logo sits still in the middle (left out when tiny, e.g. in a button).
+                if (ring)
+                  Image.asset(
+                    DPAssets.mark,
+                    width: markW,
+                    height: markH,
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => const SizedBox(),
+                  ),
               ],
             );
           },
@@ -134,23 +108,24 @@ class _DPLogoLoaderState extends State<DPLogoLoader> with SingleTickerProviderSt
 
 class _RingPainter extends CustomPainter {
   final double stroke;
-  _RingPainter({required this.stroke});
+  final bool track;
+  _RingPainter({required this.stroke, this.track = false});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final r = rect.deflate(stroke / 2 + 1);
+    final r = (Offset.zero & size).deflate(stroke / 2 + 1);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(
-        colors: [Color(0x0010B981), Color(0xFF10B981), Color(0xFF2563EB)],
-        stops: [0.0, 0.55, 1.0],
-      ).createShader(rect);
-    canvas.drawArc(r, 0.15, 2 * math.pi * 0.8, false, paint);
+      ..color = track ? const Color(0x2610B981) : const Color(0xFF10B981);
+    if (track) {
+      canvas.drawArc(r, 0, 2 * math.pi, false, paint);
+    } else {
+      canvas.drawArc(r, -math.pi / 2, 2 * math.pi * 0.28, false, paint);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.stroke != stroke;
+  bool shouldRepaint(covariant _RingPainter old) => old.stroke != stroke || old.track != track;
 }

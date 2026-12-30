@@ -1,4 +1,6 @@
 // lib/presentation/screens/splash/splash_screen.dart
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -16,17 +18,44 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  /// 1.5 s at least (longer if the session check takes longer). A test build can hold it longer to inspect it:
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
+  late AnimationController _mainController;
+  late Animation<double> _fade;
+  late Animation<double> _scale;
+
+  /// 2.6 s. A test build can hold it longer to inspect it:
   /// `flutter build apk --dart-define=SPLASH_SECONDS=10`.
   static const _testSeconds = int.fromEnvironment('SPLASH_SECONDS');
   static const _splashDuration =
-      _testSeconds > 0 ? Duration(seconds: _testSeconds) : Duration(milliseconds: 1500);
+      _testSeconds > 0 ? Duration(seconds: _testSeconds) : Duration(milliseconds: 2600);
 
   @override
   void initState() {
     super.initState();
+    _mainController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    );
+    _fade = CurvedAnimation(
+      parent: _mainController,
+      curve: const Interval(0.0, 0.35, curve: Curves.easeOut),
+    );
+    _scale = Tween<double>(begin: 0.94, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _mainController,
+        curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
+      ),
+    );
+    _mainController.forward();
+
     _checkRouteAfterSplash();
+  }
+
+  @override
+  void dispose() {
+    _mainController.dispose();
+    super.dispose();
   }
 
   /// Saved login → unlock with PIN; first launch → onboarding; else login.
@@ -79,45 +108,188 @@ class _SplashScreenState extends State<SplashScreen> {
     if (kIsWeb) {
       return const Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: DPLogoMark(size: 56)),
+        body: Center(child: DPLogoLoader(size: 56)),
       );
     }
-    // App: the logo with a ring spinning around it, on the brand colour
-    // (the same colour as the phone's own start-up screen).
+    // App: a short brand intro on a deep aurora. The three chevrons drop
+    // in one by one, the name types itself in, then the mark keeps flowing
+    // (it is the loader) while the session is checked.
     return Scaffold(
-      backgroundColor: splashColor,
-      body: SizedBox.expand(
-        child: Center(
-          child: SizedBox(
-            key: const ValueKey('splash-spinner'),
-            width: 132,
-            height: 132,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 4,
-                    strokeCap: StrokeCap.round,
-                    color: Color(0xFF10B981),
-                    backgroundColor: Color(0x26FFFFFF),
-                  ),
-                ),
-                Container(
-                  width: 96,
-                  height: 96,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)),
-                  child: const DPLogoMark(size: 64),
-                ),
-              ],
+      backgroundColor: const Color(0xFF03060F),
+      // StackFit.expand: fill the whole screen. Without it the splash is only
+      // as wide as its widest line of text (it showed at ~70% width on phones).
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Positioned.fill(child: E2Backdrop()),
+          LayoutBuilder(
+            builder: (context, c) {
+              final unit = math.min(c.maxWidth, c.maxHeight * 0.6);
+              final logo = (unit * 0.30).clamp(72.0, 150.0);
+              final title = (unit * 0.115).clamp(30.0, 54.0);
+              return AnimatedBuilder(
+                animation: _mainController,
+                builder: (context, _) {
+                  final t = _mainController.value;
+                  return SafeArea(
+                    child: Column(
+                      children: [
+                        const Spacer(flex: 5),
+                        FadeTransition(
+                          opacity: _fade,
+                          child: ScaleTransition(scale: _scale, child: _mark(t, logo)),
+                        ),
+                        SizedBox(height: logo * 0.22),
+                        _name(t, title),
+                        const SizedBox(height: 10),
+                        Opacity(
+                          opacity: _iv(t, 0.62, 0.82),
+                          child: Transform.translate(
+                            offset: Offset(0, 10 * (1 - _iv(t, 0.62, 0.82))),
+                            child: Text(
+                              'Smart Life  ·  Fast Pay',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 15, letterSpacing: 2, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        ),
+                        const Spacer(flex: 6),
+                        Opacity(
+                          opacity: _iv(t, 0.5, 0.75),
+                          child: Column(children: [
+                            Container(
+                              width: 140,
+                              height: 4,
+                              alignment: Alignment.centerLeft,
+                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(2)),
+                              child: FractionallySizedBox(
+                                widthFactor: Curves.easeInOut.transform(t),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    gradient: const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF38BDF8)]),
+                                    boxShadow: [BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.6), blurRadius: 8)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.verified_user_rounded, size: 14, color: Colors.white.withValues(alpha: 0.55)),
+                              const SizedBox(width: 6),
+                              Text('Secure payments  ·  Nigeria & Sierra Leone',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
+                            ]),
+                          ]),
+                        ),
+                        const SizedBox(height: 22),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 0 → 1 between [a] and [b] of the intro.
+  static double _iv(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+
+  static const _layers = [
+    'assets/images/logo_mark_top.png',
+    'assets/images/logo_mark_mid.png',
+    'assets/images/logo_mark_bot.png',
+  ];
+
+  Widget _mark(double t, double logo) {
+    final size = logo / 0.9; // DPLogoLoader(ring: false) draws the mark at 90%
+    final markH = logo;
+    final markW = markH * 404 / 512;
+    // Two rings ripple out once the mark has landed.
+    Widget ring(double start) {
+      final r = _iv(t, start, start + 0.4);
+      return Opacity(
+        opacity: (1 - r) * (r > 0 ? 0.6 : 0),
+        child: Container(
+          width: size * (0.9 + r * 0.9),
+          height: size * (0.9 + r * 0.9),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF34D399), width: 2)),
+        ),
+      );
+    }
+
+    final landed = t > 0.56;
+    return SizedBox(
+      width: size * 1.9,
+      height: size * 1.9,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+              BoxShadow(color: const Color(0xFF10B981).withValues(alpha: 0.35 * _iv(t, 0.2, 0.6)), blurRadius: logo, spreadRadius: logo * 0.1),
+            ]),
+          ),
+          ring(0.45),
+          ring(0.6),
+          if (landed)
+            DPLogoLoader(size: size, ring: false, semanticLabel: 'Dalabapay is loading')
+          else
+            SizedBox(
+              width: markW,
+              height: markH,
+              child: Stack(children: [
+                for (var i = 0; i < 3; i++)
+                  Builder(builder: (_) {
+                    final e = _iv(t, 0.06 + i * 0.1, 0.36 + i * 0.1);
+                    final y = Curves.elasticOut.transform(e);
+                    return Opacity(
+                      opacity: e.clamp(0.0, 1.0) > 0 ? math.min(1, e * 3) : 0,
+                      child: Transform.translate(
+                        offset: Offset(0, -markH * 0.6 * (1 - y)),
+                        child: Image.asset(_layers[i], width: markW, height: markH, fit: BoxFit.contain, gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) => const SizedBox()),
+                      ),
+                    );
+                  }),
+              ]),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _name(double t, double size) {
+    const word = 'Dalabapay';
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Semantics(
+        label: 'Dalabapay',
+        child: ExcludeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < word.length; i++)
+                Builder(builder: (_) {
+                  final e = _iv(t, 0.34 + i * 0.03, 0.54 + i * 0.03);
+                  final pay = i >= 6;
+                  final color = pay ? Color.lerp(const Color(0xFF34D399), const Color(0xFF38BDF8), (i - 6) / 2)! : Colors.white;
+                  return Opacity(
+                    opacity: e,
+                    child: Transform.translate(
+                      offset: Offset(0, 18 * (1 - Curves.easeOutBack.transform(e))),
+                      child: Text(word[i], style: TextStyle(color: color, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: -0.5, height: 1.1)),
+                    ),
+                  );
+                }),
+            ],
           ),
         ),
       ),
     );
   }
 }
-
-/// Splash background — also in android/app/src/main/res (splash colour).
-const splashColor = Color(0xFF0E2766);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash colour: same as splashColor in splash_screen.dart. -->
-    <color name="splash_bg">#0E2766</color>
+    <!-- Splash colour: same as the splash background in splash_screen.dart. -->
+    <color name="splash_bg">#03060F</color>
 </resources>
