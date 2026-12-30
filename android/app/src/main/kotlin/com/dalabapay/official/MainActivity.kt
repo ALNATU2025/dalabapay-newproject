@@ -2,6 +2,7 @@ package com.dalabapay.official
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -10,6 +11,11 @@ import io.flutter.plugin.common.MethodChannel
 // recording and the app-switcher preview on sensitive screens (PIN, card
 // details).
 class MainActivity : FlutterFragmentActivity() {
+    // TextureView instead of SurfaceView: on some phones (Galaxy A55,
+    // One UI 8.5) the first screen was drawn only ~70% wide at start-up.
+    // A TextureView always fills the app window.
+    override fun getRenderMode(): RenderMode = RenderMode.texture
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dalabapay/secure")
