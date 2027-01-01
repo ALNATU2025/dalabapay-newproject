@@ -12,6 +12,7 @@ import '../../../core/format.dart';
 import '../../../core/app_version.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../ui/ui.dart';
+import '../../widgets/home_promos.dart';
 import '../../widgets/offers.dart';
 import '../../widgets/photo_banner.dart';
 import '../../widgets/wallet_stack_card.dart';
@@ -620,7 +621,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildRecentTransactions() {
-    final list = _recent.take(5).toList();
+    // Just the latest three; 'View all' opens the full history.
+    final list = _recent.take(3).toList();
     Widget content;
     if (_loading) {
       content = const Padding(
@@ -657,6 +659,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (i > 0) Divider(height: 1, color: DP.borderSoft),
             TransactionRow(tx: list[i]),
           ],
+          Divider(height: 1, color: DP.borderSoft),
+          InkWell(
+            key: const ValueKey('home-view-all'),
+            onTap: () => _onNavTap(1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('View all transactions', style: DP.bodyStrong.copyWith(fontSize: 13.5, color: DP.navyInk)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded, size: 18, color: DP.navyInk),
+                ],
+              ),
+            ),
+          ),
         ],
       );
     }
@@ -1013,14 +1031,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   ),
                                 ],
                                 const SizedBox(height: 20),
+                                // Small animated slideshow + two mini cards.
                                 DPAppear(
-                                  delay: const Duration(milliseconds: 260),
-                                  child: _HomeBanners(banners: _sl ? _slBanners() : _ngBanners()),
+                                  delay: const Duration(milliseconds: 220),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    child: HomeSlideshow(
+                                      slides: _sl ? sierraLeoneSlides : nigeriaSlides,
+                                      onOpen: _openServiceRoute,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                DPAppear(
+                                  delay: const Duration(milliseconds: 280),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: DPLayout.gutter(context)),
+                                    child: HomeMiniCards(
+                                      onOpen: _openServiceRoute,
+                                      cards: _sl
+                                          ? const [
+                                              ('Instant top-up', 'Orange Money, Afrimoney, QMoney', 'assets/images/svc_add_money.png', Color(0xFFF97316), '/wallet'),
+                                              ('Earn on every bill', 'Commission on airtime, TV & EDSA', 'assets/images/svc_earnings.png', Color(0xFF10B981), '/commission'),
+                                            ]
+                                          : const [
+                                              ('Refer & earn', 'Invite friends, both get ₦200', 'assets/images/svc_earnings.png', Color(0xFF8B5CF6), '/referral'),
+                                              ('Earn on every bill', 'Commission on airtime, data & TV', 'assets/images/svc_bills.png', Color(0xFF10B981), '/commission'),
+                                            ],
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(height: 20),
                                 DPAppear(
-                                  delay: const Duration(milliseconds: 360),
+                                  delay: const Duration(milliseconds: 340),
                                   child: _buildRecentTransactions(),
+                                ),
+                                const SizedBox(height: 20),
+                                DPAppear(
+                                  delay: const Duration(milliseconds: 400),
+                                  child: _HomeBanners(banners: _sl ? _slBanners() : _ngBanners()),
                                 ),
                                 const SizedBox(height: 20),
                                 Padding(
