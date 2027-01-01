@@ -1,4 +1,4 @@
-# Test APKs for the splash screen on the Galaxy A55 (not for release).
+# Test APKs to install by hand (not for release).
 # A: Impeller with OpenGL ES instead of Vulkan.  B: Impeller switched off.
 # Both hold the splash for 10 seconds.
 name: splash-test
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        variant: [C-full-width]
+        variant: [latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -36,7 +36,7 @@ jobs:
           sed -i "s#</application>#    $meta\n    </application>#" $f
           grep -n "Impeller" $f
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64 --dart-define=SPLASH_SECONDS=10
+        run: flutter build apk --release --target-platform android-arm64
       - run: cp build/app/outputs/flutter-apk/app-release.apk dalabapay-splash-${{ matrix.variant }}.apk
       - uses: actions/upload-artifact@v4
         with:
