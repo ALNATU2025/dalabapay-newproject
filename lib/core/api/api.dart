@@ -75,6 +75,12 @@ class Api {
   /// changed, account deactivated).
   void Function()? onUnauthorized;
 
+  /// This app's version, sent as X-App-Version (set at start-up).
+  static String appVersion = '';
+
+  /// The server says this version is too old (426 UPDATE_REQUIRED).
+  void Function()? onUpdateRequired;
+
   /// Small saved flags (e.g. onboarding seen).
   Future<bool> readFlag(String key) async {
     try {
@@ -171,6 +177,8 @@ class Api {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         if (hasToken) 'Authorization': 'Bearer $_token',
+        // Forced updates: the server asks apps that are too old to update.
+        if (!kIsWeb && appVersion.isNotEmpty) 'X-App-Version': appVersion,
         if (_deviceId != null) ...{
           'X-Device-Id': _deviceId!,
           'X-Device-Name': _deviceName,
@@ -266,6 +274,7 @@ class Api {
         ? body['errors'] as List
         : const [];
     debugPrint('API ${res.request?.method} ${res.request?.url.path} → ${res.statusCode} $code: $message');
+    if (code == 'UPDATE_REQUIRED') onUpdateRequired?.call();
     if (res.statusCode == 401 && hasToken && code != 'INVALID_CREDENTIALS') {
       clearToken();
       onUnauthorized?.call();
