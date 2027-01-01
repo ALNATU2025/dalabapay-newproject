@@ -24,7 +24,7 @@ dependencies:
   pdf: ^3.11.1
   url_launcher: ^6.3.1
   # Forced updates: installed version, and Google Play's own update screen.
-  package_info_plus: ^9.0.0
+  package_info_plus: ^8.3.0
   in_app_update: ^4.2.3
   image_picker: ^1.1.2
   # Fingerprint / face sign-in after the session expires
