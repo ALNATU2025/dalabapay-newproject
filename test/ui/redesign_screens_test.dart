@@ -79,10 +79,12 @@ final _dashboard = {
 
 http.Response _ok(Object data) => http.Response.bytes(utf8.encode(jsonEncode({'success': true, 'data': data})), 200, headers: {'content-type': 'application/json; charset=utf-8'});
 
+Map<String, dynamic>? _homeUser;
+
 MockClient _fakeApi() => MockClient((req) async {
       final p = req.url.path;
       final q = req.url.queryParameters;
-      if (p == '/api/me/home') return _ok({'user': _me, 'recentTransactions': _txns, 'unreadNotifications': 2});
+      if (p == '/api/me/home') return _ok({'user': _homeUser ?? _me, 'recentTransactions': _txns, 'unreadNotifications': 2});
       if (p == '/api/me' || p.startsWith('/api/me/')) return _ok(_me);
       if (p == '/api/transactions/summary') return _ok(_summary);
       if (p == '/api/transactions') {
@@ -164,7 +166,9 @@ void main() {
   for (final sl in [false, true]) {
     testWidgets('home: slideshow, mini cards, 3 recent + View all (${sl ? 'SL' : 'NG'})', (tester) async {
       Session.instance.welcomePending = false;
-      if (sl) Session.instance.value = AppUser({..._me, 'country': 'SL', 'currency': 'SLE'});
+      _homeUser = sl ? {..._me, 'country': 'SL', 'currency': 'SLE'} : null;
+      addTearDown(() => _homeUser = null);
+      if (sl) Session.instance.value = AppUser(_homeUser!);
       await snap(tester, 'home_banners_${sl ? 'sl' : 'ng'}', () => const DashboardScreen(), size: const Size(390, 1900));
       expect(find.byKey(const ValueKey('home-slideshow')), findsOneWidget);
       expect(find.byKey(const ValueKey('home-mini-cards')), findsOneWidget);
