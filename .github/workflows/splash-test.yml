@@ -5,6 +5,8 @@ name: splash-test
 on:
   push:
     branches: [splash-test]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -42,3 +44,14 @@ jobs:
         with:
           name: splash-${{ matrix.variant }}
           path: dalabapay-splash-${{ matrix.variant }}.apk
+      # A plain .apk on a test (pre-release) page: one direct, resumable
+      # download with no zip and no sign-in.
+      - name: Test download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dalabapay-splash-${{ matrix.variant }}.apk dalabapay-test.apk
+          gh release delete test-apk --yes --cleanup-tag || true
+          gh release create test-apk dalabapay-test.apk --prerelease --target ${{ github.sha }} \
+            --title "Dalabapay test APK (not for release)" \
+            --notes "Test build from $(date -u +'%d %b %Y %H:%M') UTC. Install by hand; uninstall the Play Store app first."
