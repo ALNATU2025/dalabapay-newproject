@@ -183,7 +183,7 @@ class _SplashScreenState extends State<SplashScreen>
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(Icons.verified_user_rounded, size: 14, color: Colors.white.withValues(alpha: 0.55)),
                               const SizedBox(width: 6),
-                              Text('Secure payments  ·  Nigeria & Sierra Leone',
+                              Text('Secure payments  ·  Smart Life, Fast Pay',
                                   style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
                             ]),
                           ]),
