@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../core/api/api.dart';
+import '../../../core/format.dart';
 import '../../../core/app_update.dart';
 import '../../../ui/ui.dart';
 import '../../widgets/async_view.dart';
