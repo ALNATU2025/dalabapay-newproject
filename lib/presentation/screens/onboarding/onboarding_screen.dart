@@ -46,7 +46,7 @@ class OnboardingData {
 const onboardingSlides = [
   OnboardingData(
     image: 'assets/images/onboarding_tv.jpg',
-    focus: Alignment(-0.35, 0),
+    focus: Alignment(-0.8, 0),
     icon: Icons.live_tv_rounded,
     line1: 'Never miss',
     line2: 'a family moment',
