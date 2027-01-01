@@ -1,12 +1,16 @@
 // lib/presentation/screens/onboarding/onboarding_screen.dart
-import 'dart:math' as math;
-
-import 'package:flutter/foundation.dart';
+// Three slides, each a soft tinted page: headline (second line in the
+// slide's colour) and a short line at the top, a photo filling the lower
+// part and fading into the page, then "Get started", "Log in", the dots and
+// the terms line over the bottom of the photo.
+//   1 Cable TV – family on the sofa
+//   2 Data     – friends excited over a phone and tablet
+//   3 Rewards  – earning on every bill
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/api/api.dart';
 import '../../../ui/ui.dart';
-import '../auth/login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -15,135 +19,197 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
-  int _selectedIndex = 0;
-  final PageController _pageController = PageController();
+class OnboardingData {
+  final String image;
+  final Alignment focus;
+  final IconData icon;
+  final String line1;
+  final String line2;
+  final String description;
+  final Color accent;
+  final Color tint;
+  final Color tintDark;
 
-  // Slide images live in assets/images/ (listed in pubspec.yaml).
-  // Slide 1 follows the design. Slides 2 and 3 keep the design's layout but
-  // describe features the app really has (the design's POS and Mastercard
-  // slides advertise services with no backend yet).
-  final List<OnboardingData> _onboardingData = [
-    OnboardingData(
-      image: 'assets/images/onboarding_1.jpg',
-      icon: DPIcons.wallet,
-      eyebrow: 'Wallet & bills',
-      title: 'Manage Your\nWallet & Pay Bills',
-      description:
-          'Top up your wallet, pay bills, buy airtime, data and more — all in one place.',
-    ),
-    OnboardingData(
-      image: 'assets/images/onboarding_2.jpg',
-      icon: DPIcons.bolt,
-      eyebrow: 'Instant · 24/7',
-      title: 'Instant Payments,\n24/7',
-      description:
-          'No queue, no stress. Airtime, data, TV and electricity delivered in seconds — any time of day.',
-    ),
-    OnboardingData(
-      image: 'assets/images/onboarding_3.jpg',
-      icon: DPIcons.sparkle,
-      eyebrow: 'Earn rewards',
-      title: 'Earn As\nYou Pay',
-      description:
-          'Get commission on eligible payments and rewards when friends join with your code.',
-    ),
-  ];
+  const OnboardingData({
+    required this.image,
+    required this.focus,
+    required this.icon,
+    required this.line1,
+    required this.line2,
+    required this.description,
+    required this.accent,
+    required this.tint,
+    required this.tintDark,
+  });
+}
+
+const onboardingSlides = [
+  OnboardingData(
+    image: 'assets/images/onboarding_tv.jpg',
+    focus: Alignment(-0.35, 0),
+    icon: Icons.live_tv_rounded,
+    line1: 'Never miss',
+    line2: 'a family moment',
+    description: 'Renew DStv, GOtv and StarTimes in seconds — any time, day or night.',
+    accent: Color(0xFF2563EB),
+    tint: Color(0xFFE8F0FF),
+    tintDark: Color(0xFF0B1833),
+  ),
+  OnboardingData(
+    image: 'assets/images/onboarding_data.jpg',
+    focus: Alignment(0, -0.2),
+    icon: Icons.wifi_rounded,
+    line1: 'Stay connected,',
+    line2: 'data for less',
+    description: 'Airtime and data for every network, delivered instantly from your wallet.',
+    accent: Color(0xFF079A68),
+    tint: Color(0xFFE4F7EE),
+    tintDark: Color(0xFF062A20),
+  ),
+  OnboardingData(
+    image: 'assets/images/onboarding_rewards.jpg',
+    focus: Alignment(0, -0.35),
+    icon: Icons.card_giftcard_rounded,
+    line1: 'Pay your bills,',
+    line2: 'earn as you pay',
+    description: 'Get commission on every bill and rewards when friends join with your code.',
+    accent: Color(0xFFE8833A),
+    tint: Color(0xFFFFF1E4),
+    tintDark: Color(0xFF2B1707),
+  ),
+];
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  int _index = 0;
+  final PageController _page = PageController();
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    for (final d in _onboardingData) {
-      precacheImage(AssetImage(d.image), context, onError: (e, _) {
-        debugPrint('Could not precache ${d.image}: $e');
-      });
+    for (final d in onboardingSlides) {
+      precacheImage(AssetImage(d.image), context, onError: (_, __) {});
     }
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _page.dispose();
     super.dispose();
   }
 
-  void _finishOnboarding() {
+  void _finish(String route) {
     api.setFlag('onboarded');
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
-        pageBuilder: (_, __, ___) => const LoginScreen(),
-        transitionsBuilder: (_, animation, __, child) =>
-            FadeTransition(opacity: animation, child: child),
-      ),
-    );
-  }
-
-  void _goToNextPage() {
-    if (_selectedIndex < _onboardingData.length - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      _finishOnboarding();
-    }
+    Navigator.pushReplacementNamed(context, route);
   }
 
   @override
   Widget build(BuildContext context) {
-    final n = _onboardingData.length;
-    final isLast = _selectedIndex == n - 1;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Column(
+    final slide = onboardingSlides[_index];
+    final dark = DP.isDark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 450),
+      color: dark ? slide.tintDark : slide.tint,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 14, 4),
-              child: Row(children: [
-                const DPWordmark(height: 26),
-                const Spacer(),
-                AnimatedOpacity(
-                  opacity: isLast ? 0 : 1,
-                  duration: DPMotion.fast,
+            PageView.builder(
+              key: const ValueKey('onboarding-pages'),
+              controller: _page,
+              itemCount: onboardingSlides.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (context, i) => _Slide(data: onboardingSlides[i], page: _page, index: i),
+            ),
+            // Skip, top right.
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 10, 16, 0),
                   child: TextButton(
-                    onPressed: isLast ? null : _finishOnboarding,
+                    key: const ValueKey('onboarding-skip'),
+                    onPressed: () => _finish('/login'),
                     style: TextButton.styleFrom(
-                      backgroundColor: DP.surface.withValues(alpha: 0.6),
+                      backgroundColor: DP.surface.withValues(alpha: 0.85),
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
+                      minimumSize: const Size(0, 36),
                     ),
-                    child: Text('Skip', style: TextStyle(color: DP.ink, fontWeight: FontWeight.w700)),
+                    child: Text('Skip', style: TextStyle(color: DP.ink, fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
-                ),
-              ]),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: n,
-                onPageChanged: (index) => setState(() => _selectedIndex = index),
-                itemBuilder: (context, index) => AnimatedBuilder(
-                  animation: _pageController,
-                  builder: (context, _) {
-                    final page = _pageController.hasClients && _pageController.position.haveDimensions
-                        ? (_pageController.page ?? _selectedIndex.toDouble())
-                        : _selectedIndex.toDouble();
-                    return OnboardingContent(data: _onboardingData[index], delta: index - page);
-                  },
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 20, 18),
-              child: Row(
-                children: [
-                  for (var i = 0; i < n; i++)
-                    AnimatedDot(isActive: i == _selectedIndex),
-                  const Spacer(),
-                  _NextButton(progress: (_selectedIndex + 1) / n, last: isLast, onTap: _goToNextPage),
-                ],
+            // Bottom: Get started, Log in, dots, terms — over the photo.
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _GetStarted(accent: slide.accent, onTap: () => _finish('/register')),
+                        const SizedBox(height: 14),
+                        Text.rich(
+                          TextSpan(
+                            style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                            children: [
+                              const TextSpan(text: 'Already have an account? '),
+                              TextSpan(
+                                text: 'Log in',
+                                style: const TextStyle(fontWeight: FontWeight.w800, decoration: TextDecoration.underline, decorationColor: Colors.white),
+                                recognizer: TapGestureRecognizer()..onTap = () => _finish('/login'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < onboardingSlides.length; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                width: i == _index ? 22 : 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: i == _index ? Colors.white : Colors.white.withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text.rich(
+                          TextSpan(
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 11.5, height: 1.4),
+                            children: [
+                              const TextSpan(text: 'By continuing you agree to our '),
+                              TextSpan(
+                                text: 'Terms',
+                                style: const TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white),
+                                recognizer: TapGestureRecognizer()..onTap = () => Navigator.pushNamed(context, '/terms'),
+                              ),
+                              const TextSpan(text: ' and '),
+                              TextSpan(
+                                text: 'Privacy Policy',
+                                style: const TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white),
+                                recognizer: TapGestureRecognizer()..onTap = () => Navigator.pushNamed(context, '/privacy'),
+                              ),
+                              const TextSpan(text: '.'),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -153,199 +219,100 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-// Onboarding Data Model
-class OnboardingData {
-  final String image;
-  final IconData icon;
-  final String eyebrow;
-  final String title;
-  final String description;
-
-  OnboardingData({
-    required this.image,
-    required this.icon,
-    required this.eyebrow,
-    required this.title,
-    required this.description,
-  });
-}
-
-const _green = Color(0xFF10B981);
-const _blue = Color(0xFF2563EB);
-
-/// One slide: a rounded photo card with parallax and a glass tag, then the
-/// title (last line in the brand gradient) and the description.
-class OnboardingContent extends StatelessWidget {
+/// One slide: words at the top, the photo filling the rest and fading into
+/// the page at its top edge and darkening at the bottom for the buttons.
+class _Slide extends StatelessWidget {
   final OnboardingData data;
-
-  /// How far this page is from the centre (-1 … 1), for the parallax.
-  final double delta;
-
-  const OnboardingContent({super.key, required this.data, this.delta = 0});
+  final PageController page;
+  final int index;
+  const _Slide({required this.data, required this.page, required this.index});
 
   @override
   Widget build(BuildContext context) {
-    final d = delta.clamp(-1.0, 1.0);
-    final fade = (1 - d.abs() * 1.4).clamp(0.0, 1.0);
-    final lines = data.title.split('\n');
-    final head = lines.length > 1 ? lines.sublist(0, lines.length - 1).join('\n') : '';
-    final accent = lines.last;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 8),
-          Expanded(
-            child: Transform.scale(
-              scale: 1 - d.abs() * 0.08,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(34),
-                  boxShadow: [
-                    BoxShadow(color: _blue.withValues(alpha: 0.18), blurRadius: 30, offset: const Offset(0, 16)),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(34),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Transform.translate(
-                        offset: Offset(d * 80, 0),
-                        child: Transform.scale(
-                          scale: 1.18,
-                          child: Image.asset(
-                            data.image,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: DP.mint,
-                              child: Icon(data.icon, size: 64, color: DP.green),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            stops: [0.55, 1],
-                            colors: [Color(0x00000000), Color(0xAA061238)],
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        bottom: 16,
-                        child: Transform.translate(
-                          offset: Offset(d * -40, 0),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(8, 7, 14, 7),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-                            ),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Container(
-                                width: 28,
-                                height: 28,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(colors: [_green, _blue]),
-                                ),
-                                child: Icon(data.icon, size: 16, color: Colors.white),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(data.eyebrow, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5)),
-                            ]),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Opacity(
-            opacity: fade,
-            child: Transform.translate(
-              offset: Offset(d * 40, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (head.isNotEmpty)
-                    Text(head, style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: DP.ink)),
-                  ShaderMask(
-                    blendMode: BlendMode.srcIn,
-                    shaderCallback: (r) => const LinearGradient(colors: [_green, _blue]).createShader(r),
-                    child: Text(accent, style: const TextStyle(fontSize: 30, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: Colors.white)),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(data.description, style: DP.body.copyWith(color: DP.muted, height: 1.5)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-}
-
-/// Round gradient "next" button with a ring showing progress; on the last
-/// slide it stretches into "Get started".
-class _NextButton extends StatelessWidget {
-  final double progress;
-  final bool last;
-  final VoidCallback onTap;
-  const _NextButton({required this.progress, required this.last, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: last ? 'Get started' : 'Next',
-      child: GestureDetector(
-        onTap: onTap,
-        child: SizedBox(
-          height: 76,
-          child: Stack(
-            alignment: Alignment.center,
+    final tint = DP.isDark ? data.tintDark : data.tint;
+    return AnimatedBuilder(
+      animation: page,
+      builder: (context, _) {
+        final p = page.hasClients && page.position.haveDimensions ? (page.page ?? 0) : 0.0;
+        final delta = (index - p).clamp(-1.0, 1.0);
+        return LayoutBuilder(builder: (context, c) {
+          final photoTop = c.maxHeight * 0.34;
+          return Stack(
             children: [
-              if (!last)
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: progress),
-                  duration: const Duration(milliseconds: 450),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, p, _) => CustomPaint(size: const Size(76, 76), painter: _RingPainter(p)),
+              // Photo (slight parallax), fading in from the page colour.
+              Positioned(
+                left: 0,
+                right: 0,
+                top: photoTop,
+                bottom: 0,
+                child: ClipRect(
+                  child: Transform.translate(
+                    offset: Offset(delta * 60, 0),
+                    child: ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black],
+                        stops: [0, 0.22],
+                      ).createShader(r),
+                      blendMode: BlendMode.dstIn,
+                      child: Image.asset(
+                        data.image,
+                        fit: BoxFit.cover,
+                        alignment: data.focus,
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder: (_, __, ___) => ColoredBox(color: tint),
+                      ),
+                    ),
+                  ),
                 ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 420),
-                curve: Curves.easeOutBack,
-                width: last ? 176 : 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  gradient: const LinearGradient(colors: [_green, _blue]),
-                  boxShadow: [BoxShadow(color: _green.withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 8))],
+              ),
+              // Darken the bottom so the white buttons and text read well.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: c.maxHeight * 0.38,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, const Color(0xFF06122E).withValues(alpha: 0.82)],
+                    ),
+                  ),
                 ),
-                child: ExcludeSemantics(
-                  child: ClipRect(
-                    child: OverflowBox(
-                      maxWidth: 200,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              // Words.
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 64, 26, 0),
+                  child: Opacity(
+                    opacity: (1 - delta.abs() * 1.3).clamp(0.0, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(delta * 40, 0),
+                      child: Column(
+                        key: ValueKey('onboarding-slide-$index'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (last) ...[
-                            const Text('Get started', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
-                            const SizedBox(width: 8),
-                          ],
-                          const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(color: data.accent.withValues(alpha: 0.14), shape: BoxShape.circle),
+                            child: Icon(data.icon, color: data.accent, size: 21),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(data.line1, style: TextStyle(color: DP.ink, fontSize: 30, fontWeight: FontWeight.w800, height: 1.12, letterSpacing: -0.6)),
+                          Text(data.line2, style: TextStyle(color: data.accent, fontSize: 30, fontWeight: FontWeight.w800, height: 1.12, letterSpacing: -0.6)),
+                          const SizedBox(height: 10),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 330),
+                            child: Text(data.description, style: TextStyle(color: DP.muted, fontSize: 14.5, height: 1.45)),
+                          ),
+                          const SizedBox(height: 12),
+                          Container(width: 28, height: 4, decoration: BoxDecoration(color: data.accent, borderRadius: BorderRadius.circular(2))),
                         ],
                       ),
                     ),
@@ -353,53 +320,45 @@ class _NextButton extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
+          );
+        });
+      },
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  final double p;
-  _RingPainter(this.p);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = (Offset.zero & size).deflate(2);
-    canvas.drawArc(r, 0, 2 * math.pi, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..color = DP.muted.withValues(alpha: 0.2));
-    canvas.drawArc(r, -math.pi / 2, 2 * math.pi * p, false, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(colors: [_green, _blue, _green]).createShader(r));
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) => old.p != p;
-}
-
-// Page indicator pill.
-class AnimatedDot extends StatelessWidget {
-  final bool isActive;
-
-  const AnimatedDot({super.key, required this.isActive});
+class _GetStarted extends StatelessWidget {
+  final Color accent;
+  final VoidCallback onTap;
+  const _GetStarted({required this.accent, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutBack,
-      margin: const EdgeInsets.only(right: 6),
-      height: 8,
-      width: isActive ? 28 : 8,
-      decoration: BoxDecoration(
-        gradient: isActive ? const LinearGradient(colors: [_green, _blue]) : null,
-        color: isActive ? null : DP.muted.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(DP.rPill),
+    return SizedBox(
+      width: double.infinity,
+      height: 56,
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(),
+        elevation: 6,
+        shadowColor: Colors.black26,
+        child: InkWell(
+          key: const ValueKey('onboarding-get-started'),
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Row(children: [
+              const Spacer(),
+              const Text('Get started', style: TextStyle(color: Color(0xFF10255A), fontSize: 16, fontWeight: FontWeight.w800)),
+              const Spacer(),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Icon(Icons.arrow_forward_rounded, key: ValueKey(accent), color: accent),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }
