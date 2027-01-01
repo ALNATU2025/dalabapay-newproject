@@ -21,10 +21,20 @@ void main() {
   setUpAll(loadTestFonts);
 
   testWidgets('onboarding', (tester) async {
-    await _precache(tester, ['assets/images/onboarding_1.jpg', 'assets/images/logo_wordmark.png']);
+    await _precache(tester, ['assets/images/onboarding_tv.jpg', 'assets/images/onboarding_data.jpg', 'assets/images/onboarding_rewards.jpg']);
     await snap(tester, 'onboarding', () => const OnboardingScreen(), size: const Size(390, 844));
-    expect(find.text('Wallet & bills'), findsOneWidget);
-    expect(find.bySemanticsLabel('Next'), findsOneWidget);
+    expect(find.text('Never miss'), findsOneWidget);
+    expect(find.text('a family moment'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    for (final n in ['onboarding_2', 'onboarding_3']) {
+      await tester.drag(find.byKey(const ValueKey('onboarding-pages')), const Offset(-400, 0));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/$n.png'));
+    }
+    expect(find.text('earn as you pay'), findsOneWidget);
   });
 
   for (final dark in [false, true]) {

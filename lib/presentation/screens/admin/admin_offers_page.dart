@@ -339,7 +339,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
                 const SizedBox(height: 12),
                 const DPLabel('Show on'),
                 Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final e in _screens.entries)
+                  for (final e in {'home': 'Home', ..._screens}.entries)
                     FilterChip(
                       label: Text(e.value),
                       selected: screens.contains(e.key),
@@ -410,7 +410,7 @@ class _AdminOffersPageState extends State<AdminOffersPage> {
               Row(children: [
                 Expanded(
                   child: Text(
-                    'On: ${[for (final s in (_banners[i]['screens'] is List ? _banners[i]['screens'] as List : const [])) _screens['$s'] ?? '$s'].join(', ')}',
+                    'On: ${[for (final s in (_banners[i]['screens'] is List ? _banners[i]['screens'] as List : const [])) ({'home': 'Home', ..._screens})['$s'] ?? '$s'].join(', ')}',
                     style: DP.caption,
                   ),
                 ),

@@ -116,6 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _notifyEmail.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _referralCodeController.dispose();
@@ -767,7 +768,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 480),
                               child: Text(
-                                'Airtime, data, electricity, TV and money transfers in Nigeria and Sierra Leone. Set up in under a minute.',
+                                'Airtime, data, electricity, TV and money transfers — all in one app. Set up in under a minute.',
                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 16, height: 1.5),
                               ),
                             ),
@@ -830,7 +831,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       );
 
   static const _titles = [
-    ('Where do you live?', 'Pick your country. You\'ll pay in its currency.'),
+    ('Where do you live?', 'Choose your country. You\'ll pay in its currency.'),
     ('Tell us about you', 'Your name, email and phone number.'),
     ('Secure your account', 'Create a password. Add a referral code if you have one.'),
   ];
@@ -1007,82 +1008,174 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
-  /// Step 1: the country, as two big cards. Picking one moves on.
-  Widget _stepCountry() {
-    Widget tile(DPCountry c) {
-      final on = _country == c.code;
-      return AnimatedScale(
-        scale: on ? 1.0 : 0.97,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutBack,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('signup-country-${c.code}'),
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              setState(() {
-                if (c.code != _country) _phoneController.clear();
-                _country = c.code;
-              });
-              Future.delayed(const Duration(milliseconds: 420), () {
-                if (mounted && _step == 0) _goTo(1);
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: on ? 0.22 : 0.08),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: on ? Colors.white : Colors.white.withValues(alpha: 0.24), width: on ? 2 : 1),
-              ),
-              child: Row(
-                children: [
-                  DPFlag(c.code, width: 38),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.name, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 2),
-                        Text(c.currencyName, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
-                      ],
-                    ),
-                  ),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: on ? _mint : Colors.transparent,
-                      border: Border.all(color: on ? _mint : Colors.white.withValues(alpha: 0.4), width: 2),
-                    ),
-                    child: on ? const Icon(Icons.check_rounded, size: 16, color: _navy) : null,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+  /// Step 1: "Choose your country" opens the list of African countries.
+  /// A supported country moves on; any other shows that Dalabapay isn't
+  /// available there yet (with an optional "Notify me").
+  AfricanCountry? _unsupported;
+  final _notifyEmail = TextEditingController();
+  bool _notifying = false;
+  bool _notified = false;
 
+  Future<void> _chooseCountry() async {
+    final c = await pickAfricanCountry(context, selected: _unsupported?.code ?? _country);
+    if (c == null || !mounted) return;
+    if (isSupportedCountry(c.code)) {
+      setState(() {
+        if (c.code != _country) _phoneController.clear();
+        _country = c.code;
+        _unsupported = null;
+      });
+      Future.delayed(const Duration(milliseconds: 420), () {
+        if (mounted && _step == 0) _goTo(1);
+      });
+    } else {
+      setState(() {
+        _country = null;
+        _unsupported = c;
+        _notified = false;
+      });
+    }
+  }
+
+  Future<void> _notifyMe() async {
+    final email = _notifyEmail.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      dpSnack(context, 'Enter a valid email', error: true);
+      return;
+    }
+    setState(() => _notifying = true);
+    try {
+      await api.post('/api/waitlist', {'country': _unsupported!.code, 'email': email});
+      if (mounted) setState(() => _notified = true);
+    } catch (e) {
+      if (mounted) dpSnack(context, errorMessage(e), error: true);
+    } finally {
+      if (mounted) setState(() => _notifying = false);
+    }
+  }
+
+  Widget _stepCountry() {
+    final picked = _unsupported ?? africanCountry(_country);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final c in DPCountry.all) Padding(padding: const EdgeInsets.only(bottom: 10), child: tile(c)),
-        Text(
-          _country == null
-              ? 'This decides your services and currency. It can\'t be changed later.'
-              : 'You\'ll see ${_countryInfo.name} services and pay in ${_countryInfo.currencyName}. This can\'t be changed later.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5, height: 1.4),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const ValueKey('signup-country'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: _chooseCountry,
+            child: Container(
+              height: 60,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: picked == null ? 0.08 : 0.16),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: picked == null ? Colors.white.withValues(alpha: 0.24) : Colors.white, width: picked == null ? 1 : 2),
+              ),
+              child: Row(children: [
+                if (picked == null)
+                  Icon(Icons.public_rounded, color: Colors.white.withValues(alpha: 0.85))
+                else
+                  Text(picked.flag, style: const TextStyle(fontSize: 24)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    picked?.name ?? 'Choose your country',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: picked == null ? 0.75 : 1),
+                      fontSize: 16.5,
+                      fontWeight: picked == null ? FontWeight.w500 : FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+              ]),
+            ),
+          ),
         ),
+        const SizedBox(height: 10),
+        if (_unsupported != null)
+          _notAvailable(_unsupported!)
+        else
+          Text(
+            _country == null
+                ? 'This decides your services and currency. It can\'t be changed later.'
+                : 'You\'ll pay in ${_countryInfo.currencyName}. This can\'t be changed later.',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 12.5, height: 1.4),
+          ),
         const SizedBox(height: 14),
-        _primary('Continue', enabled: _country != null),
+        if (_unsupported != null)
+          TextButton(
+            onPressed: _chooseCountry,
+            child: const Text('Choose another country', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+          )
+        else
+          _primary('Continue', enabled: _country != null),
       ],
+    );
+  }
+
+  Widget _notAvailable(AfricanCountry c) {
+    const ink = Color(0xFF7A3A0C);
+    return Container(
+      key: const ValueKey('country-not-available'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7EB),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF8D3A0)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(color: Color(0xFFFDE7C6), shape: BoxShape.circle),
+            child: const Icon(Icons.public_rounded, color: Color(0xFFB4561A), size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Dalabapay isn\'t available in ${c.name} yet', style: const TextStyle(color: ink, fontSize: 15.5, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(
+                _notified
+                    ? 'Thank you! We\'ll email you as soon as we launch in ${c.name}.'
+                    : 'We\'re growing across Africa. Leave your email and we\'ll let you know when we launch in ${c.name}.',
+                style: const TextStyle(color: Color(0xFF8A5A30), fontSize: 13, height: 1.45),
+              ),
+            ]),
+          ),
+        ]),
+        if (!_notified) ...[
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('notify-email'),
+            controller: _notifyEmail,
+            keyboardType: TextInputType.emailAddress,
+            style: const TextStyle(color: Color(0xFF1B2440)),
+            decoration: InputDecoration(
+              hintText: 'Your email',
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFF3D6AE))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFF3D6AE))),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 48,
+            child: FilledButton(
+              onPressed: _notifying ? null : _notifyMe,
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE8833A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              child: Text(_notifying ? 'Saving…' : 'Notify me', style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ],
+      ]),
     );
   }
 

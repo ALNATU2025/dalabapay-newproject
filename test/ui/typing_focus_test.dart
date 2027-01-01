@@ -57,7 +57,11 @@ void main() {
   testWidgets('sign-up: typing keeps focus', (tester) async {
     // Step 1 is the country; the fields start on step 2.
     await _typeLetterByLetter(tester, const RegisterScreen(), 'Fatmata Kamara', before: () async {
-      await tester.tap(find.byKey(const ValueKey('signup-country-SL')));
+      await tester.tap(find.byKey(const ValueKey('signup-country')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('country-search')), 'Sierra');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('country-SL')));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
     });

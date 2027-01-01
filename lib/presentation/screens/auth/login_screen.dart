@@ -252,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                             SizedBox(height: 12),
                             Text(
-                              'Airtime, data, electricity and TV in Nigeria and Sierra Leone. One account on the web and in the app.',
+                              'Airtime, data, electricity and TV. One account on the web and in the app.',
                               style: TextStyle(color: _soft, fontSize: 16, height: 1.5),
                             ),
                           ],
@@ -374,25 +374,23 @@ class _LoginScreenState extends State<LoginScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DPSelectField(
-            value: _country == null ? null : '${_countryInfo.name} · ${_countryInfo.currencyName}',
-            hint: 'Select country',
-            leading: _country == null ? const Icon(DPIcons.globe, size: 20) : DPFlag(_country!, width: 24),
+            key: const ValueKey('login-country'),
+            value: _country == null ? null : _countryInfo.name,
+            hint: 'Choose your country',
+            leading: _country == null
+                ? const Icon(DPIcons.globe, size: 20)
+                : Text(africanCountry(_country)?.flag ?? '', style: const TextStyle(fontSize: 22)),
             onTap: () async {
-              final picked = await dpPickFromList<DPCountry>(
-                context,
-                title: 'Select country',
-                items: DPCountry.all,
-                selected: _country == null ? null : _countryInfo,
-                labelOf: (c) => c.name,
-                subtitleOf: (c) => c.currencyName,
-                leadingOf: (c) => DPFlag(c.code, width: 28),
-              );
-              if (picked != null && mounted) {
-                setState(() {
-                  _country = picked.code;
-                  _error = null;
-                });
+              final picked = await pickAfricanCountry(context, selected: _country);
+              if (picked == null || !mounted) return;
+              if (!isSupportedCountry(picked.code)) {
+                setState(() => _error = 'Dalabapay isn\'t available in ${picked.name} yet. We\'re growing across Africa — check back soon.');
+                return;
               }
+              setState(() {
+                _country = picked.code;
+                _error = null;
+              });
             },
           ),
           const SizedBox(height: 10),

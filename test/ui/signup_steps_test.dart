@@ -21,8 +21,25 @@ void main() {
     expect(find.text('Where do you live?'), findsOneWidget);
     expect(find.text('Step 1 of 3'), findsOneWidget);
 
-    // Picking a country moves on to step 2 by itself.
-    await tester.tap(find.byKey(const ValueKey('signup-country-SL')));
+    // "Choose your country" opens the list of African countries.
+    await tester.tap(find.byKey(const ValueKey('signup-country')));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/signup_country_list.png'));
+    expect(find.text('Algeria'), findsOneWidget);
+    // A country Dalabapay doesn't serve yet: "not available", with Notify me.
+    await tester.enterText(find.byKey(const ValueKey('country-search')), 'Ghana');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('country-GH')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('country-not-available')), findsOneWidget);
+    expect(find.textContaining("isn't available in Ghana"), findsOneWidget);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('screenshots/signup_country_not_available.png'));
+    // A supported country moves on to step 2 by itself.
+    await tester.tap(find.byKey(const ValueKey('signup-country')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('country-search')), 'Sierra');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('country-SL')));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('Tell us about you'), findsOneWidget);

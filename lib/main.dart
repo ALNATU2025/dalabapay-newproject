@@ -35,7 +35,10 @@ import 'presentation/screens/admin/admin_sl_funding_page.dart';
 import 'presentation/screens/admin/admin_ng_tiers_page.dart';
 import 'presentation/screens/admin/admin_agents_page.dart';
 import 'presentation/screens/admin/admin_scheduled_notifications_page.dart';
+import 'presentation/screens/admin/admin_app_version_page.dart';
 import 'presentation/screens/admin/admin_offers_page.dart';
+import 'presentation/screens/update_required_screen.dart';
+import 'core/app_update.dart';
 import 'presentation/screens/agent/agent_screen.dart';
 import 'presentation/screens/legal/legal_screen.dart';
 import 'presentation/screens/admin/admin_service_commission_page.dart';
@@ -101,6 +104,17 @@ Future<void> main() async {
     if (phone) SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
   ThemeController.instance.apply();
+  // Forced updates: send our version with every request; a "too old"
+  // answer from the server opens the Update screen.
+  await AppUpdate.init();
+  Api.appVersion = AppUpdate.version;
+  var updating = false;
+  Api.instance.onUpdateRequired = () {
+    final nav = DalabapayApp.navigatorKey.currentState;
+    if (nav == null || updating) return;
+    updating = true;
+    nav.pushNamedAndRemoveUntil('/update-required', (_) => false);
+  };
   // Saved login rejected by the server (expired, password changed,
   // account deactivated): back to the login screen.
   // Saved login rejected by the server (expired, password changed,
@@ -161,7 +175,7 @@ Future<void> main() async {
   runApp(const DalabapayApp());
 }
 
-const _lockedRoutes = {null, '/', '/onboarding', '/landing', '/login', '/register', '/pin-login', '/quick-login', '/pin-setup', '/otp-verification'};
+const _lockedRoutes = {null, '/', '/update-required', '/onboarding', '/landing', '/login', '/register', '/pin-login', '/quick-login', '/pin-setup', '/otp-verification'};
 
 bool get _unlocked =>
     Session.instance.loggedIn && !_lockedRoutes.contains(DPRouteWatcher.instance.current.value);
@@ -258,6 +272,8 @@ class DalabapayApp extends StatelessWidget {
     '/admin/send-notification': (_) => const AdminSendNotificationPage(),
     '/admin/scheduled-notifications': (_) => const AdminScheduledNotificationsPage(),
     '/admin/offers': (_) => const AdminOffersPage(),
+    '/update-required': (_) => const UpdateRequiredScreen(),
+    '/admin/app-version': (_) => const AdminAppVersionPage(),
     '/admin/alerts': (_) => const AdminNotificationsPage(),
     '/admin/control': (_) => const AdminControlPage(),
     '/admin/vtpass': (_) => const VtpassSettingsDashboard(),

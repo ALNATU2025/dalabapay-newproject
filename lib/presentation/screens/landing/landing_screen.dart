@@ -6,7 +6,7 @@
 //     "payment done" cards around it
 //   • a ticker of networks and services
 //   • a slideshow of the photo banners
-//   • features, the two countries, three steps, security, the app download
+//   • features, three steps, security, the app download
 //     card (Google Play) and the footer.
 // Full width (see DPResponsiveFrame: '/landing' isn't framed).
 import 'dart:async';
@@ -57,7 +57,7 @@ List<Widget> _banners() => const [
       PhotoBanner(
         tag: 'International airtime',
         title: 'Call home,\nwherever home is',
-        subtitle: 'Top up phones in Nigeria, Ghana, the UK and more.',
+        subtitle: 'Top up phones in over 150 countries.',
         cta: 'Top up abroad',
         photo: 'assets/images/banner_call.jpg',
         photoAlignment: Alignment(0, -0.45),
@@ -116,12 +116,6 @@ class LandingScreen extends StatelessWidget {
               title: 'Pay, top up and send — in seconds',
               tint: true,
               child: _Features(wide: w >= 700),
-            ),
-            _Section(
-              pad: pad,
-              eyebrow: 'Two countries, one app',
-              title: 'Made for Nigeria and Sierra Leone',
-              child: _Countries(wide: wide),
             ),
             _Section(
               pad: pad,
@@ -216,11 +210,9 @@ class _Hero extends StatelessWidget {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DPFlag('NG', width: 18),
-                SizedBox(width: 6),
-                DPFlag('SL', width: 18),
+                Icon(Icons.public_rounded, size: 16, color: _blue),
                 SizedBox(width: 8),
-                Text('Nigeria · Sierra Leone', style: TextStyle(color: _blue, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                Text('Made for Africa', style: TextStyle(color: _blue, fontSize: 12.5, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -991,7 +983,7 @@ class _Features extends StatelessWidget {
     (DPAssets.svcAirtime, 'Airtime & data', 'MTN, Airtel, Glo, 9mobile, Orange, Africell and more — delivered instantly.'),
     (DPAssets.svcElectricity, 'Electricity', 'Prepaid and postpaid meters, EDSA too. Your token arrives in seconds.'),
     (DPAssets.svcTv, 'Cable TV', 'Renew or change DStv, GOtv and StarTimes without leaving home.'),
-    (DPAssets.svcAddMoney, 'Add money', 'Bank transfer to your own account number, or Orange Money and Afrimoney in Sierra Leone.'),
+    (DPAssets.svcAddMoney, 'Add money', 'Bank transfer to your own account number, or mobile money.'),
     (DPAssets.svcSendMoney, 'Send & withdraw', 'Send to banks and mobile money, or cash out to your own Orange Money or Afrimoney.'),
     (DPAssets.svcInternational, 'International airtime', 'Top up phones abroad from your wallet.'),
   ];
@@ -1046,87 +1038,13 @@ class _Features extends StatelessWidget {
   }
 }
 
-class _Countries extends StatelessWidget {
-  final bool wide;
-  const _Countries({required this.wide});
-
-  @override
-  Widget build(BuildContext context) {
-    const ng = _CountryCard(
-      flag: 'NG',
-      name: 'Nigeria',
-      currency: 'Naira (₦)',
-      accent: _green,
-      points: ['Airtime, data, electricity, TV, education', 'Own account number to add money', 'Instant receipts you can download'],
-    );
-    const sl = _CountryCard(
-      flag: 'SL',
-      name: 'Sierra Leone',
-      currency: 'Leones (Le)',
-      accent: _blueBright,
-      points: ['Orange, Africell and Qcell airtime & data', 'EDSA tokens and TV subscriptions', 'Add money and withdraw with Orange Money and Afrimoney'],
-    );
-    return wide
-        ? const IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: ng), SizedBox(width: 18), Expanded(child: sl)]),
-          )
-        : const Column(children: [ng, SizedBox(height: 18), sl]);
-  }
-}
-
-class _CountryCard extends StatelessWidget {
-  final String flag;
-  final String name;
-  final String currency;
-  final Color accent;
-  final List<String> points;
-  const _CountryCard({required this.flag, required this.name, required this.currency, required this.accent, required this.points});
-
-  @override
-  Widget build(BuildContext context) {
-    return _HoverCard(
-      topAccent: accent,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              DPFlag(flag, width: 34),
-              const SizedBox(width: 12),
-              Expanded(child: Text(name, style: const TextStyle(color: _ink, fontSize: 21, fontWeight: FontWeight.w900))),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(DP.rPill)),
-                child: Text(currency, style: TextStyle(color: accent, fontSize: 12.5, fontWeight: FontWeight.w800)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          for (final p in points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 11),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.check_circle_rounded, color: accent, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(p, style: const TextStyle(color: _body, fontSize: 15, height: 1.35))),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Steps extends StatelessWidget {
   final bool wide;
   const _Steps({required this.wide});
 
   static const _steps = [
     ('1', 'Create your account', 'Sign up with your phone number and email in a minute.'),
-    ('2', 'Add money', 'Bank transfer, or Orange Money and Afrimoney in Sierra Leone.'),
+    ('2', 'Add money', 'Bank transfer or mobile money.'),
     ('3', 'Pay and send', 'Buy airtime, pay bills or send money — with a receipt every time.'),
   ];
 

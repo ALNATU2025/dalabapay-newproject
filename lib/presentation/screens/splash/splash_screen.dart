@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../../../core/app_update.dart';
 import '../../../core/api/api.dart';
 import '../../../core/api/session.dart';
 import '../../../ui/ui.dart';
@@ -61,6 +62,12 @@ class _SplashScreenState extends State<SplashScreen>
   /// Saved login → unlock with PIN; first launch → onboarding; else login.
   Future<void> _checkRouteAfterSplash() async {
     api.warmUp();
+    // Too old to use? Straight to the Update screen.
+    if (await AppUpdate.required()) {
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/update-required');
+      return;
+    }
     final results = await Future.wait([
       Session.instance.restore(),
       api.readFlag('onboarded'),
@@ -176,7 +183,7 @@ class _SplashScreenState extends State<SplashScreen>
                             Row(mainAxisSize: MainAxisSize.min, children: [
                               Icon(Icons.verified_user_rounded, size: 14, color: Colors.white.withValues(alpha: 0.55)),
                               const SizedBox(width: 6),
-                              Text('Secure payments  ·  Nigeria & Sierra Leone',
+                              Text('Secure payments  ·  Smart Life, Fast Pay',
                                   style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12)),
                             ]),
                           ]),

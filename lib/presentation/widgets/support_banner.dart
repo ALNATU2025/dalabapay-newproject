@@ -20,7 +20,9 @@ class SupportBanner extends StatelessWidget {
         child: GestureDetector(
           onTap: onTap,
           child: Container(
-            height: 150,
+            // Full width of the screen, like the other banners.
+            width: double.infinity,
+            height: 164,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: LinearGradient(
@@ -90,7 +92,9 @@ class SupportBanner extends StatelessWidget {
                             'Need help?\nChat with us',
                             style: TextStyle(color: Colors.white, fontSize: 19, height: 1.15, fontWeight: FontWeight.w900, letterSpacing: -0.3),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 4),
+                          Text('Replies in minutes, any time.', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12)),
+                          const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             decoration: BoxDecoration(
