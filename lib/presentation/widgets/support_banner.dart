@@ -22,7 +22,7 @@ class SupportBanner extends StatelessWidget {
           child: Container(
             // Full width of the screen, like the other banners.
             width: double.infinity,
-            height: 150,
+            height: 164,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: LinearGradient(
