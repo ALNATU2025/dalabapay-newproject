@@ -586,6 +586,12 @@ void main() {
     }));
     expect(sent['sent'], 1);
 
+    // AdminAppVersionPage: saved with PATCH, read back, then cleared.
+    await api.patch('/api/admin/settings', {'app': {'minVersion': '1.5.1', 'blockOldApps': false}});
+    expect(asMap(asMap(await api.get('/api/admin/settings'))['app'])['minVersion'], '1.5.1');
+    expect(asMap(await api.get('/api/app/version'))['minVersion'], '1.5.1');
+    await api.patch('/api/admin/settings', {'app': {'minVersion': ''}});
+
     // AdminOffersPage, then the offers the screens show (OfferStrip, PromoBanners, pop-up)
     final adminOffers = asMap(await api.get('/api/admin/offers', query: {'country': 'NG'}));
     expect(adminOffers.keys, containsAll(['strips', 'banners', 'popup']));

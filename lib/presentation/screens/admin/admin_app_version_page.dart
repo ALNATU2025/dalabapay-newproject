@@ -68,7 +68,7 @@ class _AdminAppVersionPageState extends State<AdminAppVersionPage> {
     setState(() => _saving = true);
     await runWithFeedback(
       context,
-      () => api.put('/api/admin/settings', {
+      () => api.patch('/api/admin/settings', {
         'app': {
           'minVersion': min,
           'blockOldApps': _blockOld,
